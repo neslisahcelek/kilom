@@ -13,6 +13,7 @@ captures/
 *.aab
 *.keystore
 *.jks
+keystore.properties
 
 # Xcode
 xcuserdata/
