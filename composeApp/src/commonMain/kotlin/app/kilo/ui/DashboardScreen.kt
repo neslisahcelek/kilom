@@ -49,6 +49,7 @@ import app.kilo.platform.rememberPhotoPicker
 import app.kilo.platform.rememberShareSheet
 import app.kilo.ui.components.ActionBar
 import app.kilo.ui.components.BackupSheet
+import app.kilo.ui.components.CoachMarkOverlay
 import app.kilo.ui.components.CycleScreen
 import app.kilo.ui.components.EntrySheet
 import app.kilo.ui.components.GlassCard
@@ -654,5 +655,20 @@ fun DashboardScreen(
                 hazeState = hazeState,
             )
         }
+
+        // One-time onboarding balloon highlights (shown only when no sheet/camera is open)
+        val noOverlayOpen = state.sheet == null &&
+            !isCameraOpen &&
+            !state.isBackupSheetOpen &&
+            !state.isGoalSheetOpen &&
+            !state.isHealthOnboardingOpen &&
+            !state.isShareSheetOpen &&
+            !state.isCycleSheetOpen &&
+            !state.isCorrelationSheetOpen &&
+            !state.isCycleSetupOpen
+        CoachMarkOverlay(
+            visible = state.showCoachMarks && noOverlayOpen,
+            onDismiss = viewModel::dismissCoachMarks,
+        )
     }
 }

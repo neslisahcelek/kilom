@@ -638,6 +638,17 @@
     <string name="settings_backup_row_subtitle">Export or import CSV / JSON</string>
     <string name="settings_unit_short_subtitle">Switch quickly from the main card too</string>
     <string name="settings_push_weights_to_health">Send weight history to Health</string>
+
+    <!-- Onboarding Balloon Highlights -->
+    <string name="coach_skip">Skip</string>
+    <string name="coach_next">Next</string>
+    <string name="coach_done">Got it</string>
+    <string name="coach_step_camera_title">Snap your scale</string>
+    <string name="coach_step_camera_body">Tap here to scan your scale display and log your weight in seconds. Use Gallery or Manual on either side.</string>
+    <string name="coach_step_insights_title">Your insights strip</string>
+    <string name="coach_step_insights_body">Active modules like goal, streak, cycle, and strength appear here for one-tap access.</string>
+    <string name="coach_step_settings_title">Health, modules &amp; backup</string>
+    <string name="coach_step_settings_body">Manage Apple Health, cycle tracking, workout analytics, reminders, and backups here.</string>
 </resources>
 
 

@@ -164,6 +164,7 @@ data class UiState(
     val isDomsAlertDismissed: Boolean = false,
     val isCorrelationSheetOpen: Boolean = false,
     val showAllHistory: Boolean = false,
+    val showCoachMarks: Boolean = false,
 )
 
 class DashboardViewModel(
@@ -194,6 +195,7 @@ class DashboardViewModel(
             isHealthSyncSupported = healthSync.isSupported,
             healthProvider = healthSync.provider,
             isReminderSupported = reminderScheduler.isSupported,
+            showCoachMarks = !prefs.coachMarksSeen.value,
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -1066,6 +1068,11 @@ class DashboardViewModel(
 
     fun toggleShowAllHistory() {
         _state.update { it.copy(showAllHistory = !it.showAllHistory) }
+    }
+
+    fun dismissCoachMarks() {
+        prefs.setCoachMarksSeen(true)
+        _state.update { it.copy(showCoachMarks = false) }
     }
 
     fun importHevyCsv(csvText: String): Int {

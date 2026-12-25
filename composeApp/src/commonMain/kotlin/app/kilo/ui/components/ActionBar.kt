@@ -393,33 +393,53 @@ private fun CameraIcon(
     tint: Color,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp,
 ) {
+    // Crisp, filled SF-Symbols-style camera glyph for instant legibility
+    val colors = KiloTheme.colors
+    val cutout = if (iconSize >= 24.dp) colors.accentDeep else Color.Transparent
     Canvas(Modifier.size(iconSize)) {
         val w = size.width
         val h = size.height
-        val strokeW = (iconSize.toPx() / 20f) * 1.9.dp.toPx()
 
-        // Camera body
+        // Integrated top viewfinder hump (trapezoid)
+        val humpPath = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.28f, h * 0.27f)
+            lineTo(w * 0.36f, h * 0.12f)
+            lineTo(w * 0.64f, h * 0.12f)
+            lineTo(w * 0.72f, h * 0.27f)
+            close()
+        }
+        drawPath(path = humpPath, color = tint)
+
+        // Main solid rounded camera body
+        val bodyTop = h * 0.24f
+        val bodyHeight = h * 0.66f
+        val bodyRadius = CornerRadius(w * 0.18f, w * 0.18f)
         drawRoundRect(
             color = tint,
-            topLeft = Offset(0f, h * 0.22f),
-            size = Size(w, h * 0.72f),
-            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-            style = Stroke(width = strokeW),
+            topLeft = Offset(0f, bodyTop),
+            size = Size(w, bodyHeight),
+            cornerRadius = bodyRadius,
         )
-        // Camera lens
+
+        // Lens outer ring carved cleanly out of the body
+        val lensCenter = Offset(w * 0.50f, bodyTop + bodyHeight * 0.52f)
+        drawCircle(
+            color = if (cutout != Color.Transparent) cutout else colors.backgroundTop,
+            radius = w * 0.22f,
+            center = lensCenter,
+        )
+        // Inner lens glass dot
         drawCircle(
             color = tint,
-            radius = w * 0.22f,
-            center = Offset(w * 0.5f, h * 0.58f),
-            style = Stroke(width = strokeW),
+            radius = w * 0.12f,
+            center = lensCenter,
         )
-        // Top flash / shutter bump
-        drawRoundRect(
-            color = tint,
-            topLeft = Offset(w * 0.32f, h * 0.08f),
-            size = Size(w * 0.36f, h * 0.16f),
-            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-            style = Stroke(width = 1.6.dp.toPx()),
+
+        // Subtle flash dot (top-right corner)
+        drawCircle(
+            color = if (cutout != Color.Transparent) cutout else colors.backgroundTop,
+            radius = w * 0.055f,
+            center = Offset(w * 0.80f, bodyTop + bodyHeight * 0.22f),
         )
     }
 }

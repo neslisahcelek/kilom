@@ -104,6 +104,8 @@ interface PrefsRepository {
     suspend fun setAiCoachApiKey(key: String?)
     val aiProvider: Flow<String>
     suspend fun setAiProvider(provider: String)
+    val coachMarksSeen: StateFlow<Boolean>
+    fun setCoachMarksSeen(seen: Boolean)
 }
 
 enum class UserGender {
@@ -112,9 +114,12 @@ enum class UserGender {
     MALE,
 }
 
-class SettingsPrefsRepository(private val settings: Settings) : PrefsRepository {
+class SettingsPrefsRepository(
+    private val settings: Settings,
+    private val defaultUnit: WeightUnit = WeightUnit.KG,
+) : PrefsRepository {
     private val _unit = MutableStateFlow(
-        settings.getStringOrNull(KEY_UNIT)?.let { s -> WeightUnit.entries.firstOrNull { it.name == s } } ?: WeightUnit.KG
+        settings.getStringOrNull(KEY_UNIT)?.let { s -> WeightUnit.entries.firstOrNull { it.name == s } } ?: defaultUnit
     )
     override val unit: StateFlow<WeightUnit> = _unit.asStateFlow()
 
@@ -290,10 +295,21 @@ class SettingsPrefsRepository(private val settings: Settings) : PrefsRepository 
         _aiProvider.value = clean
     }
 
+    private val _coachMarksSeen = MutableStateFlow(
+        settings.getBoolean(KEY_COACH_MARKS_SEEN, defaultValue = false)
+    )
+    override val coachMarksSeen: StateFlow<Boolean> = _coachMarksSeen.asStateFlow()
+
+    override fun setCoachMarksSeen(seen: Boolean) {
+        settings.putBoolean(KEY_COACH_MARKS_SEEN, seen)
+        _coachMarksSeen.value = seen
+    }
+
     private companion object {
         const val KEY_UNIT = "weight_unit"
         const val KEY_HEALTH_SYNC = "health_sync_enabled"
         const val KEY_HEALTH_ONBOARDING_SEEN = "health_onboarding_seen"
+        const val KEY_COACH_MARKS_SEEN = "coach_marks_seen_v1"
         const val KEY_GOAL_KG = "goal_kg"
         const val KEY_GOAL_START_KG = "goal_start_kg"
         const val KEY_REMINDER_ENABLED = "reminder_enabled"

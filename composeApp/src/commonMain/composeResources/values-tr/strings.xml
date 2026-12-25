@@ -638,6 +638,17 @@
     <string name="settings_backup_row_subtitle">CSV / JSON dışa veya içe aktar</string>
     <string name="settings_unit_short_subtitle">Ana karttaki birimden de değişir</string>
     <string name="settings_push_weights_to_health">Kilo geçmişini Sağlık\'a aktar</string>
+
+    <!-- Onboarding Balloon Highlights -->
+    <string name="coach_skip">Atla</string>
+    <string name="coach_next">Sonraki</string>
+    <string name="coach_done">Anladım</string>
+    <string name="coach_step_camera_title">Tartıyı çek, anında kaydet</string>
+    <string name="coach_step_camera_body">Tartının fotoğrafını çekip kilonu saniyeler içinde okut. İstersen yanlardan Galeri veya Manuel seç.</string>
+    <string name="coach_step_insights_title">Özetler şeridin</string>
+    <string name="coach_step_insights_body">Hedef, seri, döngü ve kuvvet analizlerinden aktif ettiklerin burada tek dokunuşla erişilebilir.</string>
+    <string name="coach_step_settings_title">Ayarlar, Sağlık ve yedek</string>
+    <string name="coach_step_settings_body">Apple Sağlık, döngü takibi, antrenman analizleri, hatırlatıcı ve yedekleme buradan yönetilir.</string>
 </resources>
 
 

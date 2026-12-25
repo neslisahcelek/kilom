@@ -8,6 +8,8 @@ import app.kilo.data.SettingsWeightRepository
 import app.kilo.data.WeightRepository
 import app.kilo.data.WorkoutRepository
 import app.kilo.data.WorkoutRepositorySettings
+import app.kilo.domain.WeightUnit
+import app.kilo.platform.isImperialLocale
 import app.kilo.platform.rememberHaptics
 import app.kilo.platform.rememberScaleOcr
 import app.kilo.ui.DashboardFeedback
@@ -29,7 +31,10 @@ import org.jetbrains.compose.resources.stringResource
 class AppContainer(
     val settings: Settings = Settings(),
     val weights: WeightRepository = SettingsWeightRepository(settings),
-    val prefs: PrefsRepository = SettingsPrefsRepository(settings),
+    val prefs: PrefsRepository = SettingsPrefsRepository(
+        settings = settings,
+        defaultUnit = if (isImperialLocale()) WeightUnit.LB else WeightUnit.KG,
+    ),
     val workoutRepository: WorkoutRepository = WorkoutRepositorySettings(settings),
 )
 
