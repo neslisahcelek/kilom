@@ -102,6 +102,7 @@ fun DashboardScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hazeState = remember { HazeState() }
+    val barHazeState = remember { HazeState() }
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
 
@@ -118,39 +119,45 @@ fun DashboardScreen(
             .fillMaxSize()
             .background(colors.backgroundBrush),
     ) {
-        // Ambient background gradient blobs for liquid glass refraction
+        // Backdrop container sampled by the floating Liquid Glass bottom bar
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(hazeState),
+                .hazeSource(barHazeState),
         ) {
-            // Blob A (top right blue / violet accent)
+            // Ambient background gradient blobs for liquid glass refraction
             Box(
                 modifier = Modifier
-                    .size(280.dp)
-                    .offset(x = 180.dp, y = (-40).dp)
-                    .clip(CircleShape)
-                    .background(colors.blobA.copy(alpha = 0.45f))
-                    .blur(70.dp),
-            )
+                    .fillMaxSize()
+                    .hazeSource(hazeState),
+            ) {
+                // Blob A (top right blue / violet accent)
+                Box(
+                    modifier = Modifier
+                        .size(280.dp)
+                        .offset(x = 180.dp, y = (-40).dp)
+                        .clip(CircleShape)
+                        .background(colors.blobA.copy(alpha = 0.45f))
+                        .blur(70.dp),
+                )
 
-            // Blob B (bottom left warm accent)
-            Box(
+                // Blob B (bottom left warm accent)
+                Box(
+                    modifier = Modifier
+                        .size(320.dp)
+                        .offset(x = (-100).dp, y = 350.dp)
+                        .clip(CircleShape)
+                        .background(colors.blobB.copy(alpha = 0.35f))
+                        .blur(80.dp),
+                )
+            }
+
+            // Main content column
+            Column(
                 modifier = Modifier
-                    .size(320.dp)
-                    .offset(x = (-100).dp, y = 350.dp)
-                    .clip(CircleShape)
-                    .background(colors.blobB.copy(alpha = 0.35f))
-                    .blur(80.dp),
-            )
-        }
-
-        // Main content column
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-        ) {
+                    .fillMaxSize()
+                    .statusBarsPadding(),
+            ) {
             // Header bar
             Row(
                 modifier = Modifier
@@ -288,7 +295,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Hero card with quick unit toggle, subtle goal bar & single-line context chip
@@ -424,24 +431,16 @@ fun DashboardScreen(
                 }
             }
         }
+        }
 
-        // Floating Action Bar (Camera · Gallery · Manual) — compact pill with subtle bottom fade
+        // Floating Liquid Glass Action Bar (Camera · Gallery · Manual) — hovers directly over scrolling content
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(
-                            androidx.compose.ui.graphics.Color.Transparent,
-                            colors.backgroundBottom.copy(alpha = 0.85f),
-                            colors.backgroundBottom,
-                        ),
-                    ),
-                )
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(top = 18.dp, bottom = 8.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 10.dp),
         ) {
             ActionBar(
                 onCameraClick = {
@@ -453,7 +452,7 @@ fun DashboardScreen(
                 },
                 onGalleryClick = { photoPicker.pickFromGallery() },
                 onManualClick = { viewModel.openManual() },
-                hazeState = hazeState,
+                hazeState = barHazeState,
             )
         }
 

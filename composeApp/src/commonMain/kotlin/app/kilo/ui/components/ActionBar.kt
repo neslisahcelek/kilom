@@ -1,16 +1,22 @@
 package app.kilo.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,25 +31,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kilo.domain.WeightUnit
+import app.kilo.platform.rememberHaptics
 import app.kilo.ui.theme.KiloTheme
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import kilo.composeapp.generated.resources.Res
 import kilo.composeapp.generated.resources.action_camera
 import kilo.composeapp.generated.resources.action_gallery
 import kilo.composeapp.generated.resources.action_manual
-import kilo.composeapp.generated.resources.unit_kg
-import kilo.composeapp.generated.resources.unit_lb
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -57,55 +67,110 @@ fun ActionBar(
     onUnitChange: ((WeightUnit) -> Unit)? = null,
 ) {
     val colors = KiloTheme.colors
+    val haptics = rememberHaptics()
+    val capsuleShape = CircleShape
 
-    GlassCard(
-        hazeState = hazeState,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+    val glassTintColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.12f)
+    } else {
+        Color.White.copy(alpha = 0.56f)
+    }
+
+    val specularRimBrush = remember(colors.isDark) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.42f else 0.88f),
+                0.32f to Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.34f),
+                0.68f to Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.22f),
+                1.0f to Color.White.copy(alpha = if (colors.isDark) 0.24f else 0.58f),
+            ),
+        )
+    }
+
+    val innerSheenBrush = remember(colors.isDark) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.18f else 0.50f),
+                0.42f to Color.Transparent,
+                0.78f to Color.Transparent,
+                1.0f to Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.20f),
+            ),
+        )
+    }
+
+    val shadowColor = if (colors.isDark) {
+        Color.Black.copy(alpha = 0.55f)
+    } else {
+        Color(0xFF1A2438).copy(alpha = 0.16f)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .shadow(
+                elevation = if (colors.isDark) 20.dp else 16.dp,
+                shape = capsuleShape,
+                ambientColor = shadowColor,
+                spotColor = shadowColor,
+            )
+            .clip(capsuleShape)
+            .then(
+                if (hazeState != null) {
+                    Modifier.hazeEffect(state = hazeState) {
+                        blurRadius = 22.dp
+                        backgroundColor = if (colors.isDark) Color(0xFF10131C) else Color(0xFFF3F6FF)
+                        tints = listOf(HazeTint(glassTintColor))
+                    }
+                } else {
+                    Modifier.background(glassTintColor)
+                },
+            )
+            .background(innerSheenBrush)
+            .border(
+                width = 1.dp,
+                brush = specularRimBrush,
+                shape = capsuleShape,
+            ),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .fillMaxSize()
+                .padding(horizontal = 5.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Camera
             ActionButton(
-                icon = { CameraIcon(tint = colors.accent) },
+                icon = { tint -> CameraIcon(tint = tint) },
                 label = stringResource(Res.string.action_camera),
-                onClick = onCameraClick,
-            )
-
-            // Divider line
-            Box(
-                modifier = Modifier
-                    .width(0.5.dp)
-                    .height(20.dp)
-                    .background(colors.glassBorder),
+                onClick = {
+                    haptics.light()
+                    onCameraClick()
+                },
+                modifier = Modifier.weight(1f),
             )
 
             // Gallery
             ActionButton(
-                icon = { GalleryIcon(tint = colors.accent) },
+                icon = { tint -> GalleryIcon(tint = tint) },
                 label = stringResource(Res.string.action_gallery),
-                onClick = onGalleryClick,
-            )
-
-            // Divider line
-            Box(
-                modifier = Modifier
-                    .width(0.5.dp)
-                    .height(20.dp)
-                    .background(colors.glassBorder),
+                onClick = {
+                    haptics.light()
+                    onGalleryClick()
+                },
+                modifier = Modifier.weight(1f),
             )
 
             // Manual Entry
             ActionButton(
-                icon = { ManualIcon(tint = colors.accent) },
+                icon = { tint -> ManualIcon(tint = tint) },
                 label = stringResource(Res.string.action_manual),
-                onClick = onManualClick,
+                onClick = {
+                    haptics.light()
+                    onManualClick()
+                },
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -113,41 +178,76 @@ fun ActionBar(
 
 @Composable
 private fun ActionButton(
-    icon: @Composable () -> Unit,
+    icon: @Composable (Color) -> Unit,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
-    Row(
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "action_btn_scale",
+    )
+
+    val pillColor by animateColorAsState(
+        targetValue = if (isPressed) {
+            if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.58f)
+        } else {
+            Color.Transparent
+        },
+        label = "action_btn_pill",
+    )
+
+    val contentTint by animateColorAsState(
+        targetValue = if (isPressed) colors.accent else colors.textPrimary,
+        label = "action_btn_tint",
+    )
+
+    val iconTint = if (isPressed) colors.accent else colors.accent.copy(alpha = if (colors.isDark) 0.95f else 0.90f)
+
+    Column(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(21.dp))
+            .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(pillColor)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier.size(20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            icon()
+            icon(iconTint)
         }
 
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.height(3.dp))
 
         Text(
             text = label,
-            style = typography.subhead.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-            color = colors.textPrimary,
+            style = typography.caption.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                letterSpacing = (-0.1).sp,
+            ),
+            color = contentTint,
             maxLines = 1,
         )
     }
