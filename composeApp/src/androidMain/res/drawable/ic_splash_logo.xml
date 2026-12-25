@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Outer rounded square (scale body) -->
+    <path
+        android:pathData="M20,8 L80,8 A12,12 0 0,1 92,20 L92,80 A12,12 0 0,1 80,92 L20,92 A12,12 0 0,1 8,80 L8,20 A12,12 0 0,1 20,8 Z"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Dial arc window -->
+    <path
+        android:pathData="M35.75,19.32 A28.5,28.5 0 0,1 64.25,19.32 L58.75,28.84 A17.5,17.5 0 0,0 41.25,28.84 Z"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Dial needle -->
+    <path
+        android:pathData="M50,25.5 L50,20.0"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+
+    <!-- 'k' -->
+    <path
+        android:pathData="M45.5,34.2 L45.5,41.2 M48.8,36.6 L45.6,39.0 L49.0,41.2"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 'g' -->
+    <path
+        android:pathData="M54.9,38.7 A2.0,2.0 0 1,0 50.9,38.7 A2.0,2.0 0 1,0 54.9,38.7 M54.9,36.6 L54.9,41.2 A2.0,2.0 0 0,1 51.3,42.3"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Center vertical dividing line -->
+    <path
+        android:pathData="M50,48.0 L50,90.6"
+        android:strokeColor="#147EF6"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>
