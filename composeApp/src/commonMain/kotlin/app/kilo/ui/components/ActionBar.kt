@@ -104,75 +104,157 @@ fun ActionBar(
         Color(0xFF1A2438).copy(alpha = 0.16f)
     }
 
+    val barContentDesc = stringResource(Res.string.action_camera)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
-            .shadow(
-                elevation = if (colors.isDark) 20.dp else 16.dp,
-                shape = capsuleShape,
-                ambientColor = shadowColor,
-                spotColor = shadowColor,
-            )
-            .clip(capsuleShape)
-            .then(
-                if (hazeState != null) {
-                    Modifier.hazeEffect(state = hazeState) {
-                        blurRadius = 22.dp
-                        backgroundColor = if (colors.isDark) Color(0xFF10131C) else Color(0xFFF3F6FF)
-                        tints = listOf(HazeTint(glassTintColor))
-                    }
-                } else {
-                    Modifier.background(glassTintColor)
-                },
-            )
-            .background(innerSheenBrush)
-            .border(
-                width = 1.dp,
-                brush = specularRimBrush,
-                shape = capsuleShape,
-            ),
+            .height(74.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Row(
+        // Frosted liquid glass capsule holding Gallery (left) and Manual (right)
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 5.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxWidth()
+                .height(58.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 20.dp else 16.dp,
+                    shape = capsuleShape,
+                    ambientColor = shadowColor,
+                    spotColor = shadowColor,
+                )
+                .clip(capsuleShape)
+                .then(
+                    if (hazeState != null) {
+                        Modifier.hazeEffect(state = hazeState) {
+                            blurRadius = 22.dp
+                            backgroundColor = if (colors.isDark) Color(0xFF10131C) else Color(0xFFF3F6FF)
+                            tints = listOf(HazeTint(glassTintColor))
+                        }
+                    } else {
+                        Modifier.background(glassTintColor)
+                    },
+                )
+                .background(innerSheenBrush)
+                .border(
+                    width = 1.dp,
+                    brush = specularRimBrush,
+                    shape = capsuleShape,
+                ),
         ) {
-            // Camera (Primary CTA pill)
-            ActionButton(
-                icon = { tint -> CameraIcon(tint = tint) },
-                label = stringResource(Res.string.action_camera),
-                isPrimary = true,
-                onClick = {
-                    haptics.light()
-                    onCameraClick()
-                },
-                modifier = Modifier.weight(1.18f),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Gallery (left)
+                ActionButton(
+                    icon = { tint -> GalleryIcon(tint = tint) },
+                    label = stringResource(Res.string.action_gallery),
+                    onClick = {
+                        haptics.light()
+                        onGalleryClick()
+                    },
+                    modifier = Modifier.weight(1f),
+                )
 
-            // Gallery
-            ActionButton(
-                icon = { tint -> GalleryIcon(tint = tint) },
-                label = stringResource(Res.string.action_gallery),
-                onClick = {
-                    haptics.light()
-                    onGalleryClick()
-                },
-                modifier = Modifier.weight(1f),
-            )
+                // Center gap reserved for raised circular Camera button
+                Spacer(Modifier.width(78.dp))
 
-            // Manual Entry
-            ActionButton(
-                icon = { tint -> ManualIcon(tint = tint) },
-                label = stringResource(Res.string.action_manual),
-                onClick = {
-                    haptics.light()
-                    onManualClick()
-                },
-                modifier = Modifier.weight(1f),
+                // Manual Entry (right)
+                ActionButton(
+                    icon = { tint -> ManualIcon(tint = tint) },
+                    label = stringResource(Res.string.action_manual),
+                    onClick = {
+                        haptics.light()
+                        onManualClick()
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        // Raised centered circular Camera shutter button (deep accent blue)
+        CenterCameraButton(
+            contentDesc = barContentDesc,
+            onClick = {
+                haptics.light()
+                onCameraClick()
+            },
+            modifier = Modifier
+                .align(Alignment.TopCenter),
+        )
+    }
+}
+
+@Composable
+private fun CenterCameraButton(
+    contentDesc: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = KiloTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "center_camera_scale",
+    )
+
+    val bgColor by animateColorAsState(
+        targetValue = if (isPressed) colors.accentDeep.copy(alpha = 0.88f) else colors.accentDeep,
+        label = "center_camera_bg",
+    )
+
+    Box(
+        modifier = modifier
+            .size(66.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(
+                elevation = if (colors.isDark) 18.dp else 14.dp,
+                shape = CircleShape,
+                ambientColor = colors.accentDeep.copy(alpha = 0.45f),
+                spotColor = colors.accentDeep.copy(alpha = 0.55f),
             )
+            .clip(CircleShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        bgColor.copy(alpha = 1f),
+                        colors.accentDeep,
+                    ),
+                ),
+            )
+            .border(
+                width = 2.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.72f),
+                        Color.White.copy(alpha = 0.18f),
+                    ),
+                ),
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = contentDesc,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            CameraIcon(tint = colors.onAccent, iconSize = 26.dp)
         }
     }
 }
@@ -307,10 +389,14 @@ private fun UnitButton(
 }
 
 @Composable
-private fun CameraIcon(tint: Color) {
-    Canvas(Modifier.size(20.dp)) {
+private fun CameraIcon(
+    tint: Color,
+    iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+) {
+    Canvas(Modifier.size(iconSize)) {
         val w = size.width
         val h = size.height
+        val strokeW = (iconSize.toPx() / 20f) * 1.9.dp.toPx()
 
         // Camera body
         drawRoundRect(
@@ -318,14 +404,14 @@ private fun CameraIcon(tint: Color) {
             topLeft = Offset(0f, h * 0.22f),
             size = Size(w, h * 0.72f),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-            style = Stroke(width = 1.8.dp.toPx()),
+            style = Stroke(width = strokeW),
         )
         // Camera lens
         drawCircle(
             color = tint,
             radius = w * 0.22f,
             center = Offset(w * 0.5f, h * 0.58f),
-            style = Stroke(width = 1.8.dp.toPx()),
+            style = Stroke(width = strokeW),
         )
         // Top flash / shutter bump
         drawRoundRect(

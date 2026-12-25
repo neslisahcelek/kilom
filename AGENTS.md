@@ -176,6 +176,9 @@ app.kilo/
 .\gradlew.bat :composeApp:testDebugUnitTest
 ```
 
+> [!IMPORTANT]
+> **Gereksiz / Tekrarlı Build Yasağı:** Küçük UI veya kod düzenlemelerinden sonra her adımda otomatik Gradle derlemesi (`compileDebugKotlinAndroid`, `assembleDebug`, vb.) çalıştırmayın. Doğrulama derlemesini ve testleri yalnızca **commit/push öncesinde tek sefer** çalıştırın.
+
 > [!NOTE]
 > Windows işletim sisteminde iOS binary derlemesi (`:composeApp:linkDebugFrameworkIosSimulatorArm64`) doğrudan çalıştırılamaz (yalnızca macOS/Xcode ortamında mümkündür). Windows üzerinde yapılan değişikliklerde KMP uyumluluğu ve `actual` dosyaları statik analiz ile doğrulanmalı, çalıştırılamadığı açıkça belirtilmelidir.
 

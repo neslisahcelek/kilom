@@ -150,12 +150,12 @@ fun TrendChart(
     GlassCard(
         hazeState = hazeState,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(24.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             // Top Row: Chart Title & Range Selector Pills
             Row(
@@ -178,7 +178,7 @@ fun TrendChart(
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
             val points = data?.points.orEmpty()
             val hasEnoughData = points.size >= 2
@@ -206,13 +206,13 @@ fun TrendChart(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
-                // Interactive Canvas Chart Area
+                // Interactive Canvas Chart Area (compact height so History peeks above the fold)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp),
+                        .height(120.dp),
                 ) {
                     ChartCanvas(
                         data = data!!,
