@@ -584,5 +584,70 @@ class WorkoutCorrelationAnalyticsTest {
         assertEquals(0, correlation.peakPrPercentage)
         assertEquals(PrDistributionPattern.EMPTY, correlation.prPattern)
     }
+
+    @Test
+    fun analyzeGeneralWorkoutsAndCycleCorrelationHandleHealthWorkoutsCleanly() {
+        val healthSession1 = app.kilo.data.HevyWorkoutSession(
+            id = "h1",
+            title = "Geleneksel Kuvvet Antrenmanı",
+            dateEpochDays = 8L, // Follicular
+            startTimeEpochMs = 1000L,
+            endTimeEpochMs = 3700000L,
+            durationMinutes = 60,
+            totalVolumeKg = 0.0,
+            exercises = emptyList(),
+            source = app.kilo.data.WorkoutSource.HEALTH,
+        )
+        val healthSession2 = app.kilo.data.HevyWorkoutSession(
+            id = "h2",
+            title = "Pilates",
+            dateEpochDays = 21L, // Luteal
+            startTimeEpochMs = 5000000L,
+            endTimeEpochMs = 7400000L,
+            durationMinutes = 40,
+            totalVolumeKg = 0.0,
+            exercises = emptyList(),
+            source = app.kilo.data.WorkoutSource.HEALTH,
+        )
+
+        val general = analyzeGeneralWorkouts(listOf(healthSession1, healthSession2))
+        assertEquals(2, general.sessionCount)
+        assertEquals(2, general.healthSessionCount)
+        assertEquals(0, general.csvSessionCount)
+        assertEquals(100, general.totalDurationMinutes)
+        assertEquals(50, general.avgDurationMinutes)
+        assertEquals(60, general.maxDurationMinutes)
+
+        // Cycle correlation with Health-only workouts should estimate load from duration so phases are visible
+        val summaries = listOf(
+            WorkoutSessionSummary(
+                id = "h1",
+                title = "Geleneksel Kuvvet Antrenmanı",
+                dateEpochDays = 8L,
+                totalVolumeKg = 0.0,
+                isLegsOrBack = false,
+                exerciseNames = emptyList(),
+                durationMinutes = 60,
+                isFromHealth = true,
+            ),
+            WorkoutSessionSummary(
+                id = "h2",
+                title = "Pilates",
+                dateEpochDays = 21L,
+                totalVolumeKg = 0.0,
+                isLegsOrBack = false,
+                exerciseNames = emptyList(),
+                durationMinutes = 40,
+                isFromHealth = true,
+            ),
+        )
+        val cycleCorr = analyzeCycleWorkoutCorrelation(summaries, cycleStartEpochDays = 1L, cycleLength = 28)
+        val follicular = cycleCorr.phaseSummaries.first { it.phase == CyclePhase.FOLLICULAR }
+        val luteal = cycleCorr.phaseSummaries.first { it.phase == CyclePhase.LUTEAL }
+        assertEquals(1, follicular.workoutCount)
+        assertEquals(1, luteal.workoutCount)
+        assertTrue(follicular.avgVolumePerWorkoutKg > luteal.avgVolumePerWorkoutKg)
+        assertEquals(CyclePhase.FOLLICULAR, cycleCorr.peakAvgVolumePhase)
+    }
 }
 

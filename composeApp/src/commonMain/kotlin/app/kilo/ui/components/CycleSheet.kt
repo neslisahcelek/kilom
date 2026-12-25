@@ -141,6 +141,8 @@ import kilo.composeapp.generated.resources.cycle_workout_focus_section
 import kilo.composeapp.generated.resources.cycle_workout_physiology_section
 import kilo.composeapp.generated.resources.cycle_workout_strategy_title
 import kilo.composeapp.generated.resources.hevy_import_button
+import kilo.composeapp.generated.resources.hevy_sync_from_health_button
+import kilo.composeapp.generated.resources.hevy_syncing_from_health
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -161,6 +163,9 @@ fun CycleScreen(
     workouts: List<HevyWorkoutSession> = emptyList(),
     hasWorkouts: Boolean = workouts.isNotEmpty(),
     onImportHevyCsv: (String) -> Unit = {},
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
     onOpenCorrelation: () -> Unit = {},
     onUpdateCycleLength: (Int) -> Unit = {},
     onUpdateLastPeriodDate: (LocalDate) -> Unit,
@@ -445,6 +450,9 @@ fun CycleScreen(
                             correlation = cycleCorrelation,
                             hasWorkouts = hasWorkouts || workouts.isNotEmpty(),
                             onImportCsvClick = { hevyPicker.launch() },
+                            isHealthSyncSupported = isHealthSyncSupported,
+                            isSyncingWorkouts = isSyncingWorkouts,
+                            onSyncFromHealth = onSyncFromHealth,
                             onOpenCorrelation = onOpenCorrelation,
                         )
                         3 -> SourcesTab()
@@ -863,6 +871,9 @@ private fun WorkoutTab(
     correlation: CycleWorkoutCorrelation?,
     hasWorkouts: Boolean = false,
     onImportCsvClick: () -> Unit = {},
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
     onOpenCorrelation: () -> Unit = {},
 ) {
     val colors = KiloTheme.colors
@@ -1023,6 +1034,33 @@ private fun WorkoutTab(
                             style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.5.sp),
                             color = colors.onAccent,
                         )
+                    }
+                    if (isHealthSyncSupported) {
+                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.glassTint)
+                                .border(0.5.dp, colors.glassBorder, RoundedCornerShape(12.dp))
+                                .clickable(
+                                    enabled = !isSyncingWorkouts,
+                                    role = Role.Button,
+                                    onClick = onSyncFromHealth,
+                                )
+                                .padding(vertical = 10.dp, horizontal = 14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (isSyncingWorkouts) {
+                                    stringResource(Res.string.hevy_syncing_from_health)
+                                } else {
+                                    "🔄 " + stringResource(Res.string.hevy_sync_from_health_button)
+                                },
+                                style = typography.caption.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+                                color = colors.textPrimary,
+                            )
+                        }
                     }
                 }
             }

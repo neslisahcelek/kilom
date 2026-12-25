@@ -59,7 +59,9 @@ import app.kilo.domain.TierBounds
 import app.kilo.domain.analyzeGeneralWorkouts
 import app.kilo.domain.calculateRelativeStrength
 import app.kilo.domain.resolveWorkoutCyclePhase
+import app.kilo.ui.BackupNotice
 import app.kilo.ui.theme.KiloTheme
+import kotlinx.datetime.LocalDate
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinceglb.filekit.PlatformFile
@@ -95,14 +97,20 @@ import kilo.composeapp.generated.resources.cycle_phase_ovulation
 import kilo.composeapp.generated.resources.hevy_benefit_doms
 import kilo.composeapp.generated.resources.hevy_benefit_strength
 import kilo.composeapp.generated.resources.hevy_how_to_export_hint
+import kilo.composeapp.generated.resources.hevy_health_sync_up_to_date_format
 import kilo.composeapp.generated.resources.hevy_import_button
+import kilo.composeapp.generated.resources.hevy_import_empty_error
+import kilo.composeapp.generated.resources.hevy_import_merged_notice_format
 import kilo.composeapp.generated.resources.hevy_merge_summary_format
+import kilo.composeapp.generated.resources.hevy_sync_from_health_button
 import kilo.composeapp.generated.resources.hevy_sync_health_Pending_badge
 import kilo.composeapp.generated.resources.hevy_sync_mode_auto_health
 import kilo.composeapp.generated.resources.hevy_sync_mode_title
 import kilo.composeapp.generated.resources.hevy_sync_mode_why_csv
+import kilo.composeapp.generated.resources.hevy_syncing_from_health
 import kilo.composeapp.generated.resources.workout_doms_card_title
 import kilo.composeapp.generated.resources.workout_doms_formula_desc
+import kilo.composeapp.generated.resources.workout_doms_peak_health_session_format
 import kilo.composeapp.generated.resources.workout_doms_peak_session_format
 import kilo.composeapp.generated.resources.workout_elite_reached_badge
 import kilo.composeapp.generated.resources.workout_formula_card_title
@@ -119,15 +127,19 @@ import kilo.composeapp.generated.resources.workout_metric_total_prs
 import kilo.composeapp.generated.resources.workout_muscle_back_pull
 import kilo.composeapp.generated.resources.workout_muscle_chest_push
 import kilo.composeapp.generated.resources.workout_muscle_core
+import kilo.composeapp.generated.resources.workout_muscle_dist_empty_health_hint
 import kilo.composeapp.generated.resources.workout_muscle_dist_title
 import kilo.composeapp.generated.resources.workout_muscle_legs_glutes
 import kilo.composeapp.generated.resources.workout_muscle_sets_format
 import kilo.composeapp.generated.resources.workout_muscle_shoulders_arms
 import kilo.composeapp.generated.resources.workout_next_tier_progress_format
 import kilo.composeapp.generated.resources.workout_pr_count_badge_format
+import kilo.composeapp.generated.resources.workout_recent_sessions_title
 import kilo.composeapp.generated.resources.workout_scale_header
 import kilo.composeapp.generated.resources.workout_screen_subtitle
 import kilo.composeapp.generated.resources.workout_screen_title
+import kilo.composeapp.generated.resources.workout_session_csv_badge
+import kilo.composeapp.generated.resources.workout_session_health_badge
 import kilo.composeapp.generated.resources.workout_standard_female
 import kilo.composeapp.generated.resources.workout_standard_hint
 import kilo.composeapp.generated.resources.workout_standard_male
@@ -161,6 +173,10 @@ fun WorkoutAnalyticsScreen(
     cycleStartEpochDays: Long? = null,
     cycleLength: Int = 28,
     onImportHevyCsv: (String) -> Unit = {},
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
+    workoutImportNotice: BackupNotice? = null,
     onDismiss: () -> Unit,
     hazeState: HazeState? = null,
     modifier: Modifier = Modifier,
@@ -288,6 +304,29 @@ fun WorkoutAnalyticsScreen(
 
                 Spacer(Modifier.width(10.dp))
 
+                if (isHealthSyncSupported) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.glassTint)
+                            .border(0.5.dp, colors.glassBorder, RoundedCornerShape(12.dp))
+                            .clickable(
+                                enabled = !isSyncingWorkouts,
+                                role = Role.Button,
+                                onClick = onSyncFromHealth,
+                            )
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (isSyncingWorkouts) "…" else "🔄",
+                            style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                            color = colors.accent,
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                }
+
                 // Quick CSV Upload Action in Header
                 Box(
                     modifier = Modifier
@@ -334,6 +373,10 @@ fun WorkoutAnalyticsScreen(
                 HybridWorkoutSyncBanner(
                     workouts = workouts,
                     onImportClick = { hevyPicker.launch() },
+                    isHealthSyncSupported = isHealthSyncSupported,
+                    isSyncingWorkouts = isSyncingWorkouts,
+                    onSyncFromHealth = onSyncFromHealth,
+                    workoutImportNotice = workoutImportNotice,
                 )
 
                 Spacer(Modifier.height(14.dp))
@@ -342,6 +385,9 @@ fun WorkoutAnalyticsScreen(
                 if (workouts.isEmpty() && selectedTabIndex != 2) {
                     EmptyWorkoutImportBanner(
                         onImportClick = { hevyPicker.launch() },
+                        isHealthSyncSupported = isHealthSyncSupported,
+                        isSyncingWorkouts = isSyncingWorkouts,
+                        onSyncFromHealth = onSyncFromHealth,
                     )
                     Spacer(Modifier.height(16.dp))
                 }
@@ -363,6 +409,7 @@ fun WorkoutAnalyticsScreen(
                         )
                         1 -> UniversalVolumeAndDomsTab(
                             analytics = generalAnalytics,
+                            workouts = workouts,
                         )
                         2 -> MethodologyAndSourcesTab()
                     }
@@ -385,6 +432,10 @@ fun WorkoutCorrelationSheet(
     userGender: UserGender = UserGender.UNSPECIFIED,
     onSelectGender: (UserGender) -> Unit = {},
     onImportHevyCsv: (String) -> Unit = {},
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
+    workoutImportNotice: BackupNotice? = null,
     onDismiss: () -> Unit,
     hazeState: HazeState? = null,
 ) {
@@ -397,6 +448,10 @@ fun WorkoutCorrelationSheet(
         cycleStartEpochDays = cycleStartEpochDays,
         cycleLength = cycleLength,
         onImportHevyCsv = onImportHevyCsv,
+        isHealthSyncSupported = isHealthSyncSupported,
+        isSyncingWorkouts = isSyncingWorkouts,
+        onSyncFromHealth = onSyncFromHealth,
+        workoutImportNotice = workoutImportNotice,
         onDismiss = onDismiss,
         hazeState = hazeState,
     )
@@ -452,6 +507,10 @@ private fun WorkoutAnalyticsTabSelector(
 private fun HybridWorkoutSyncBanner(
     workouts: List<HevyWorkoutSession>,
     onImportClick: () -> Unit,
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
+    workoutImportNotice: BackupNotice? = null,
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
@@ -500,6 +559,29 @@ private fun HybridWorkoutSyncBanner(
                 }
             }
 
+            if (workoutImportNotice != null) {
+                Spacer(Modifier.height(6.dp))
+                val noticeText = if (workoutImportNotice.isSuccess) {
+                    if (workoutImportNotice.addedCount > 0 || workoutImportNotice.upgradedCount > 0) {
+                        stringResource(
+                            Res.string.hevy_import_merged_notice_format,
+                            workoutImportNotice.addedCount,
+                            workoutImportNotice.upgradedCount,
+                            workoutImportNotice.count,
+                        )
+                    } else {
+                        stringResource(Res.string.hevy_health_sync_up_to_date_format, workoutImportNotice.count)
+                    }
+                } else {
+                    stringResource(Res.string.hevy_import_empty_error)
+                }
+                Text(
+                    text = noticeText,
+                    style = typography.caption.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp),
+                    color = if (workoutImportNotice.isSuccess) colors.positive else colors.negative,
+                )
+            }
+
             if (healthSummaryCount > 0 && !isExpanded) {
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -522,21 +604,52 @@ private fun HybridWorkoutSyncBanner(
                     style = typography.caption.copy(fontSize = 11.sp, lineHeight = 15.5.sp),
                     color = colors.textSecondary,
                 )
-                if (healthSummaryCount > 0) {
+                if (healthSummaryCount > 0 || isHealthSyncSupported) {
                     Spacer(Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.accent.copy(alpha = 0.14f))
-                            .border(0.5.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                            .clickable(role = Role.Button, onClick = onImportClick)
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(Res.string.hevy_import_button),
-                            style = typography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
-                            color = colors.accent,
-                        )
+                        if (isHealthSyncSupported) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.glassTint)
+                                    .border(0.5.dp, colors.glassBorder, RoundedCornerShape(10.dp))
+                                    .clickable(
+                                        enabled = !isSyncingWorkouts,
+                                        role = Role.Button,
+                                        onClick = onSyncFromHealth,
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = if (isSyncingWorkouts) {
+                                        stringResource(Res.string.hevy_syncing_from_health)
+                                    } else {
+                                        "🔄 " + stringResource(Res.string.hevy_sync_from_health_button)
+                                    },
+                                    style = typography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                                    color = colors.textPrimary,
+                                )
+                            }
+                        }
+                        if (healthSummaryCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.accent.copy(alpha = 0.14f))
+                                    .border(0.5.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                    .clickable(role = Role.Button, onClick = onImportClick)
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.hevy_import_button),
+                                    style = typography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                                    color = colors.accent,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -547,6 +660,9 @@ private fun HybridWorkoutSyncBanner(
 @Composable
 private fun EmptyWorkoutImportBanner(
     onImportClick: () -> Unit,
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
@@ -623,6 +739,35 @@ private fun EmptyWorkoutImportBanner(
                     fontWeight = FontWeight.Bold,
                     color = colors.onAccent,
                 )
+            }
+
+            if (isHealthSyncSupported) {
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.glassTint)
+                        .border(0.5.dp, colors.glassBorder, RoundedCornerShape(14.dp))
+                        .clickable(
+                            enabled = !isSyncingWorkouts,
+                            role = Role.Button,
+                            onClick = onSyncFromHealth,
+                        )
+                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (isSyncingWorkouts) {
+                            stringResource(Res.string.hevy_syncing_from_health)
+                        } else {
+                            "🔄 " + stringResource(Res.string.hevy_sync_from_health_button)
+                        },
+                        style = typography.subhead,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                    )
+                }
             }
         }
     }
@@ -1088,6 +1233,7 @@ private fun NormativeTierCell(
 @Composable
 private fun UniversalVolumeAndDomsTab(
     analytics: GeneralWorkoutAnalytics,
+    workouts: List<HevyWorkoutSession> = emptyList(),
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
@@ -1111,6 +1257,22 @@ private fun UniversalVolumeAndDomsTab(
 
                 Spacer(Modifier.height(12.dp))
 
+                val avgValueText = if (analytics.avgSessionVolumeKg > 0.0) {
+                    "${formatVolumeInt(analytics.avgSessionVolumeKg)} kg"
+                } else if (analytics.avgDurationMinutes > 0) {
+                    "${analytics.avgDurationMinutes} min"
+                } else {
+                    "0 kg"
+                }
+
+                val peakValueText = if (analytics.maxSessionVolumeKg > 0.0) {
+                    "${formatVolumeInt(analytics.maxSessionVolumeKg)} kg"
+                } else if (analytics.maxDurationMinutes > 0) {
+                    "${analytics.maxDurationMinutes} min"
+                } else {
+                    "0 kg"
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1122,7 +1284,7 @@ private fun UniversalVolumeAndDomsTab(
                     )
                     MetricPillBox(
                         label = stringResource(Res.string.workout_metric_avg_tonnage),
-                        value = "${formatVolumeInt(analytics.avgSessionVolumeKg)} kg",
+                        value = avgValueText,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1135,7 +1297,7 @@ private fun UniversalVolumeAndDomsTab(
                 ) {
                     MetricPillBox(
                         label = stringResource(Res.string.workout_metric_peak_tonnage),
-                        value = "${formatVolumeInt(analytics.maxSessionVolumeKg)} kg",
+                        value = peakValueText,
                         modifier = Modifier.weight(1f),
                     )
                     MetricPillBox(
@@ -1164,6 +1326,15 @@ private fun UniversalVolumeAndDomsTab(
                     style = typography.subhead.copy(fontWeight = FontWeight.Bold),
                     color = colors.textPrimary,
                 )
+
+                if (analytics.csvSessionCount == 0 && analytics.healthSessionCount > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(Res.string.workout_muscle_dist_empty_health_hint),
+                        style = typography.caption.copy(fontSize = 11.sp, lineHeight = 15.5.sp),
+                        color = colors.textSecondary,
+                    )
+                }
 
                 Spacer(Modifier.height(12.dp))
 
@@ -1264,12 +1435,22 @@ private fun UniversalVolumeAndDomsTab(
                         .border(0.5.dp, colors.glassBorder, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    val peakKgStr = formatVolumeInt(analytics.maxLegsOrBackSessionVolumeKg)
-                    Text(
-                        text = stringResource(
+                    val longestHealthSession = workouts.maxByOrNull { it.durationMinutes }
+                    val peakText = if (analytics.maxLegsOrBackSessionVolumeKg > 0.0 || longestHealthSession == null) {
+                        val peakKgStr = formatVolumeInt(analytics.maxLegsOrBackSessionVolumeKg)
+                        stringResource(
                             Res.string.workout_doms_peak_session_format,
                             peakKgStr,
-                        ),
+                        )
+                    } else {
+                        stringResource(
+                            Res.string.workout_doms_peak_health_session_format,
+                            longestHealthSession.title,
+                            longestHealthSession.durationMinutes,
+                        )
+                    }
+                    Text(
+                        text = peakText,
                         style = typography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
                         color = colors.accent,
                     )
@@ -1353,6 +1534,100 @@ private fun UniversalVolumeAndDomsTab(
                                     ),
                                     style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
                                     color = colors.textPrimary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Recent Workout Sessions Card (shows both Apple Health & CSV sessions)
+        if (workouts.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.glassTint)
+                    .border(0.5.dp, colors.glassBorder, RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+            ) {
+                Column {
+                    Text(
+                        text = stringResource(Res.string.workout_recent_sessions_title),
+                        style = typography.subhead.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    val recentSessions = remember(workouts) {
+                        workouts.sortedByDescending { it.startTimeEpochMs }.take(10)
+                    }
+
+                    recentSessions.forEachIndexed { idx, session ->
+                        if (idx > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp)
+                                    .height(0.5.dp)
+                                    .background(colors.glassBorder.copy(alpha = 0.45f)),
+                            )
+                        }
+                        val dateText = remember(session.dateEpochDays) {
+                            try {
+                                LocalDate.fromEpochDays(session.dateEpochDays.toInt()).toString()
+                            } catch (_: Exception) {
+                                ""
+                            }
+                        }
+                        val isHealthOnly = session.source == WorkoutSource.HEALTH && session.exercises.isEmpty()
+                        val badgeText = if (isHealthOnly) {
+                            stringResource(Res.string.workout_session_health_badge, session.durationMinutes)
+                        } else {
+                            stringResource(
+                                Res.string.workout_session_csv_badge,
+                                session.durationMinutes,
+                                formatVolumeInt(session.totalVolumeKg),
+                                "kg",
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = session.title,
+                                    style = typography.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.5.sp),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (dateText.isNotEmpty()) {
+                                    Text(
+                                        text = dateText,
+                                        style = typography.caption.copy(fontSize = 11.sp),
+                                        color = colors.textSecondary,
+                                    )
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.accent.copy(alpha = 0.12f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = badgeText,
+                                    style = typography.caption.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+                                    color = colors.accent,
                                 )
                             }
                         }

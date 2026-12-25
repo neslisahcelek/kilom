@@ -1034,4 +1034,117 @@ class DashboardViewModelTest {
         advanceUntilIdle()
         assertEquals("68.40", vm.state.value.sheet?.input)
     }
+
+    @Test
+    fun syncWorkoutsFromHealthRequestsAuthEnablesPrefAndSetsNotice() = runTest(testDispatcher) {
+        val workoutRepo = FakeWorkoutRepository()
+        val prefs = SettingsPrefsRepository(MapSettings())
+        val healthSync = FakeHealthSync(isSupported = true, authResult = true).apply {
+            readWorkoutSamples = listOf(
+                app.kilo.platform.HealthWorkoutSample(
+                    id = "health_w1",
+                    title = "Geleneksel Kuvvet Antrenmanı · Hevy",
+                    startInstant = Instant.parse("2026-10-06T16:00:00Z"),
+                    endInstant = Instant.parse("2026-10-06T17:05:00Z"),
+                    durationMinutes = 65,
+                    sourceId = "com.hevy.app",
+                )
+            )
+        }
+
+        val vm = createViewModel(
+            prefs = prefs,
+            workoutRepository = workoutRepo,
+            healthSync = healthSync,
+        )
+        advanceUntilIdle()
+        assertEquals(0, vm.workouts.value.size)
+
+        vm.syncWorkoutsFromHealth()
+        advanceUntilIdle()
+
+        assertEquals(true, healthSync.requestedAuth)
+        assertEquals(true, prefs.healthSyncEnabled.value)
+        assertEquals(1, vm.workouts.value.size)
+        assertEquals(65, vm.workouts.value.first().durationMinutes)
+        assertEquals(true, vm.state.value.workoutImportNotice?.isSuccess)
+        assertEquals(1, vm.state.value.workoutImportNotice?.addedCount)
+        assertEquals(1, vm.state.value.workoutImportNotice?.count)
+    }
+
+    @Test
+    fun onAppForegroundedAndOpenCorrelationSheetRefreshWorkoutsFromHealth() = runTest(testDispatcher) {
+        val workoutRepo = FakeWorkoutRepository()
+        val prefs = SettingsPrefsRepository(MapSettings()).apply {
+            setHealthSyncEnabled(true)
+        }
+        val healthSync = FakeHealthSync(isSupported = true, authResult = true)
+
+        val vm = createViewModel(
+            prefs = prefs,
+            workoutRepository = workoutRepo,
+            healthSync = healthSync,
+        )
+        advanceUntilIdle()
+        // Startup must request auth so existing Health users get the Workout read permission prompt
+        assertEquals(true, healthSync.requestedAuth)
+        assertEquals(0, vm.workouts.value.size)
+
+        // Simulate a new workout appearing in Apple Health while user was in Hevy / Fitness app
+        healthSync.readWorkoutSamples = listOf(
+            app.kilo.platform.HealthWorkoutSample(
+                id = "health_new_1",
+                title = "Fonksiyonel Kuvvet Antrenmanı",
+                startInstant = Instant.parse("2026-10-07T09:00:00Z"),
+                endInstant = Instant.parse("2026-10-07T09:45:00Z"),
+                durationMinutes = 45,
+                sourceId = "com.apple.health",
+            )
+        )
+
+        vm.onAppForegrounded()
+        advanceUntilIdle()
+
+        assertEquals(1, vm.workouts.value.size)
+        assertEquals("Fonksiyonel Kuvvet Antrenmanı", vm.workouts.value.first().title)
+
+        // Simulate workout duration updated in Apple Health when user opens WorkoutAnalyticsScreen
+        healthSync.readWorkoutSamples = listOf(
+            app.kilo.platform.HealthWorkoutSample(
+                id = "health_new_1",
+                title = "Fonksiyonel Kuvvet Antrenmanı",
+                startInstant = Instant.parse("2026-10-07T09:00:00Z"),
+                endInstant = Instant.parse("2026-10-07T10:00:00Z"),
+                durationMinutes = 60,
+                sourceId = "com.apple.health",
+            )
+        )
+
+        vm.openCorrelationSheet()
+        advanceUntilIdle()
+
+        assertEquals(1, vm.workouts.value.size)
+        assertEquals(60, vm.workouts.value.first().durationMinutes)
+    }
+
+    @Test
+    fun importFromHealthSucceedsEvenWhenWeightsAndWorkoutsAreAlreadyUpToDate() = runTest(testDispatcher) {
+        val existingInstant = Instant.parse("2026-10-06T08:00:00Z")
+        val weights = SettingsWeightRepository(MapSettings()).apply {
+            add(app.kilo.domain.WeightEntry("w1", 70.0, existingInstant))
+        }
+        val healthSync = FakeHealthSync(isSupported = true, authResult = true).apply {
+            readSamples = listOf(
+                app.kilo.platform.HealthWeightSample(70.0, existingInstant, "apple_health")
+            )
+        }
+        val vm = createViewModel(weights = weights, healthSync = healthSync)
+        advanceUntilIdle()
+
+        vm.importFromHealth()
+        advanceUntilIdle()
+
+        assertEquals(true, vm.state.value.healthSyncNotice?.isSuccess)
+        assertEquals(0, vm.state.value.healthSyncNotice?.count)
+    }
 }

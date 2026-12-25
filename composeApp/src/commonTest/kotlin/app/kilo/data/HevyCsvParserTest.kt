@@ -352,4 +352,50 @@ class HevyCsvParserTest {
         assertEquals(1, dateFallbackResult.upgradedCount)
         assertEquals(WorkoutSource.CSV, dateFallbackResult.merged.first().source)
     }
+
+    @Test
+    fun parsesTurkishMonthNamesAnd12HourTimeFormats() {
+        val csv = """
+            "title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+            "Bacak Günü","10 Eki 2026, 05:30 PM","10 Eki 2026, 06:30 PM","","Barbell Squat","","","0","normal","100","8","","","8.5"
+            "Üst Vücut","15 Şub 2026, 09:15 ÖÖ","15 Şub 2026, 10:00 ÖÖ","","Bench Press","","","0","normal","70","10","","","8"
+        """.trimIndent()
+
+        val sessions = HevyCsvParser.parse(csv)
+        assertEquals(2, sessions.size)
+        assertEquals("Bacak Günü", sessions[0].title)
+        assertEquals(60, sessions[0].durationMinutes)
+        assertTrue(sessions[0].startTimeEpochMs > 0L)
+        assertEquals("Üst Vücut", sessions[1].title)
+        assertEquals(45, sessions[1].durationMinutes)
+        assertTrue(sessions[1].startTimeEpochMs > 0L)
+    }
+
+    @Test
+    fun mergeWorkoutsUpdatesModifiedHealthWorkoutAndIncrementsUpgradedCount() {
+        val initialHealth = HevyWorkoutSession(
+            id = "health_workout_1715362200000",
+            title = "Antrenman (Apple Sağlık)",
+            dateEpochDays = 19853L,
+            startTimeEpochMs = 1715362200000L,
+            endTimeEpochMs = 1715364000000L,
+            durationMinutes = 30,
+            totalVolumeKg = 0.0,
+            exercises = emptyList(),
+            source = WorkoutSource.HEALTH,
+        )
+        val updatedHealth = initialHealth.copy(
+            title = "Geleneksel Kuvvet Antrenmanı · Hevy",
+            endTimeEpochMs = 1715365800000L,
+            durationMinutes = 60,
+        )
+
+        val result = mergeWorkouts(listOf(initialHealth), listOf(updatedHealth))
+        assertEquals(1, result.merged.size)
+        assertEquals(0, result.addedCount)
+        assertEquals(1, result.upgradedCount)
+        assertEquals(1, result.totalAffectedCount)
+        assertEquals(60, result.merged.first().durationMinutes)
+        assertEquals("Geleneksel Kuvvet Antrenmanı · Hevy", result.merged.first().title)
+    }
 }

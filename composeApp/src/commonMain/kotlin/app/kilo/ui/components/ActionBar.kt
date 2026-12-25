@@ -48,88 +48,63 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ActionBar(
-    selectedUnit: WeightUnit,
-    onUnitChange: (WeightUnit) -> Unit,
     onCameraClick: () -> Unit,
     onGalleryClick: () -> Unit,
     onManualClick: () -> Unit,
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
+    selectedUnit: WeightUnit = WeightUnit.KG,
+    onUnitChange: ((WeightUnit) -> Unit)? = null,
 ) {
     val colors = KiloTheme.colors
-    val typography = KiloTheme.type
 
-    Column(
+    GlassCard(
+        hazeState = hazeState,
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
-        // Main action buttons wrapped in glass
-        GlassCard(
-            hazeState = hazeState,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Camera
-                ActionButton(
-                    icon = { CameraIcon(tint = colors.accent) },
-                    label = stringResource(Res.string.action_camera),
-                    onClick = onCameraClick,
-                )
-
-                // Divider dot
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(colors.glassBorder),
-                )
-
-                // Gallery
-                ActionButton(
-                    icon = { GalleryIcon(tint = colors.accent) },
-                    label = stringResource(Res.string.action_gallery),
-                    onClick = onGalleryClick,
-                )
-
-                // Divider dot
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(colors.glassBorder),
-                )
-
-                // Manual Entry
-                ActionButton(
-                    icon = { ManualIcon(tint = colors.accent) },
-                    label = stringResource(Res.string.action_manual),
-                    onClick = onManualClick,
-                )
-            }
-        }
-
-        // Unit selection (kg / lb buttons)
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnitButton(
-                title = stringResource(Res.string.unit_kg),
-                selected = selectedUnit == WeightUnit.KG,
-                onClick = { onUnitChange(WeightUnit.KG) },
+            // Camera
+            ActionButton(
+                icon = { CameraIcon(tint = colors.accent) },
+                label = stringResource(Res.string.action_camera),
+                onClick = onCameraClick,
             )
-            UnitButton(
-                title = stringResource(Res.string.unit_lb),
-                selected = selectedUnit == WeightUnit.LB,
-                onClick = { onUnitChange(WeightUnit.LB) },
+
+            // Divider dot
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.glassBorder),
+            )
+
+            // Gallery
+            ActionButton(
+                icon = { GalleryIcon(tint = colors.accent) },
+                label = stringResource(Res.string.action_gallery),
+                onClick = onGalleryClick,
+            )
+
+            // Divider dot
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.glassBorder),
+            )
+
+            // Manual Entry
+            ActionButton(
+                icon = { ManualIcon(tint = colors.accent) },
+                label = stringResource(Res.string.action_manual),
+                onClick = onManualClick,
             )
         }
     }

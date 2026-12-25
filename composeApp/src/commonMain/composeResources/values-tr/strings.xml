@@ -582,12 +582,44 @@
     <string name="hevy_merge_summary_format">%1$d Detaylı (CSV) • %2$d Özet (Sağlık)</string>
     <string name="hevy_import_merged_notice_format">✅ %1$d yeni seans eklendi, %2$d seans detaylandırıldı (Toplam %3$d antrenman aktif). Geçmiş verilerin korundu!</string>
     <string name="hevy_sync_from_health_button">Sağlık'tan Antrenmanları Eşitle</string>
+    <string name="hevy_syncing_from_health">Sağlık'tan eşitleniyor…</string>
+    <string name="hevy_health_sync_up_to_date_format">✅ Sağlık antrenman kayıtların güncel (Toplam %1$d aktif seans).</string>
+    <string name="workout_card_active_health_sessions_format">%1$d antrenman • Ort. %2$d dk / seans (Sağlık)</string>
+    <string name="workout_recent_sessions_title">Son Antrenman Seansları</string>
+    <string name="workout_session_health_badge">Apple Sağlık • %1$d dk</string>
+    <string name="workout_session_csv_badge">CSV • %1$d dk • %2$s %3$s</string>
+    <string name="workout_muscle_dist_empty_health_hint">Apple Sağlık antrenman zamanını ve süresini eşitler. Kas grubu başına set dağılımını ve 1RM rekorlarını görmek için Hevy'den workouts.csv paylaşabilirsin.</string>
+    <string name="workout_doms_peak_health_session_format">%1$s (%2$d dk — Sağlık)</string>
 
     <!-- Camera Viewfinder Live Auto-Scan & LED Anti-Glare -->
     <string name="viewfinder_led_mode_on">LED Parlama Önleyici: AÇIK</string>
     <string name="viewfinder_led_mode_off">LED Modu</string>
     <string name="viewfinder_live_detected_format">%1$s algılandı — sabit tutun…</string>
     <string name="viewfinder_auto_scan_hint">Netleşince otomatik okur • Veya deklanşöre dokunun</string>
+
+    <!-- Simplified Dashboard & Settings -->
+    <string name="settings_title">Ayarlar ve Veri</string>
+    <string name="settings_section_display">Görünüm ve Birim</string>
+    <string name="settings_section_data">Yedekleme ve Veri</string>
+    <string name="settings_section_modules">İsteğe Bağlı Modüller</string>
+    <string name="settings_unit_title">Ağırlık birimi</string>
+    <string name="settings_unit_subtitle">Ana karttaki kg veya lb etiketine dokunarak hızlıca değiştirebilirsin.</string>
+    <string name="history_show_all">Tüm kayıtları gör (%1$d)</string>
+    <string name="history_show_less">Daha az göster</string>
+    <string name="insights_title">Özetler</string>
+    <string name="insights_manage">Özelleştir</string>
+    <string name="insights_goal_title">Hedef</string>
+    <string name="insights_goal_remaining">%1$s %2$s kaldı</string>
+    <string name="insights_streak_title">Seri</string>
+    <string name="insights_streak_days">%1$d gün</string>
+    <string name="insights_summary_week">7G ort.</string>
+    <string name="insights_cycle_title">Döngü</string>
+    <string name="insights_cycle_day">%1$d. gün</string>
+    <string name="insights_workout_title">Kuvvet</string>
+    <string name="insights_workout_sessions">%1$d antrenman</string>
+    <string name="insights_doms_chip">Antrenman kaynaklı geçici ödem olabilir</string>
+    <string name="insights_cycle_retention_chip">Döngüye bağlı su tutulumu dönemi</string>
+    <string name="insights_goal_mini_label">Hedef %1$s %2$s</string>
 </resources>
 
 

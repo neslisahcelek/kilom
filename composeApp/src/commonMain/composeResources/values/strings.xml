@@ -582,12 +582,44 @@
     <string name="hevy_merge_summary_format">%1$d CSV Detailed • %2$d Health Summary</string>
     <string name="hevy_import_merged_notice_format">✅ Merged %1$d new &amp; %2$d upgraded sessions (%3$d total active). Your history is preserved!</string>
     <string name="hevy_sync_from_health_button">Sync Workouts from Health</string>
+    <string name="hevy_syncing_from_health">Syncing from Health…</string>
+    <string name="hevy_health_sync_up_to_date_format">✅ Health workout sync is up to date (%1$d active sessions).</string>
+    <string name="workout_card_active_health_sessions_format">%1$d sessions • Avg %2$d min / workout (Health)</string>
+    <string name="workout_recent_sessions_title">Recent Workout Sessions</string>
+    <string name="workout_session_health_badge">Apple Health • %1$d min</string>
+    <string name="workout_session_csv_badge">CSV • %1$d min • %2$s %3$s</string>
+    <string name="workout_muscle_dist_empty_health_hint">Apple Health tracks workout timing &amp; duration. Share a workouts.csv file from Hevy to unlock per-muscle set distribution and 1RM records.</string>
+    <string name="workout_doms_peak_health_session_format">%1$s (%2$d min — Health)</string>
 
     <!-- Camera Viewfinder Live Auto-Scan & LED Anti-Glare -->
     <string name="viewfinder_led_mode_on">LED Anti-Glare: ON</string>
     <string name="viewfinder_led_mode_off">LED Mode</string>
     <string name="viewfinder_live_detected_format">Reading %1$s — hold steady…</string>
     <string name="viewfinder_auto_scan_hint">Auto-scans when stable • Or tap shutter</string>
+
+    <!-- Simplified Dashboard & Settings -->
+    <string name="settings_title">Settings &amp; Data</string>
+    <string name="settings_section_display">Display &amp; Units</string>
+    <string name="settings_section_data">Backup &amp; Export</string>
+    <string name="settings_section_modules">Optional Modules</string>
+    <string name="settings_unit_title">Weight unit</string>
+    <string name="settings_unit_subtitle">Tap kg or lb on the main card to switch quickly.</string>
+    <string name="history_show_all">Show all entries (%1$d)</string>
+    <string name="history_show_less">Show less</string>
+    <string name="insights_title">Insights</string>
+    <string name="insights_manage">Customize</string>
+    <string name="insights_goal_title">Goal</string>
+    <string name="insights_goal_remaining">%1$s %2$s left</string>
+    <string name="insights_streak_title">Streak</string>
+    <string name="insights_streak_days">%1$d days</string>
+    <string name="insights_summary_week">7D avg</string>
+    <string name="insights_cycle_title">Cycle</string>
+    <string name="insights_cycle_day">Day %1$d</string>
+    <string name="insights_workout_title">Strength</string>
+    <string name="insights_workout_sessions">%1$d sessions</string>
+    <string name="insights_doms_chip">Temporary water retention possible (DOMS)</string>
+    <string name="insights_cycle_retention_chip">Cycle water retention window</string>
+    <string name="insights_goal_mini_label">Goal %1$s %2$s</string>
 </resources>
 
 

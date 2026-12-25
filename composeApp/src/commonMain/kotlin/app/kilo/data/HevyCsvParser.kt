@@ -439,30 +439,43 @@ internal fun parseHevyDateTime(raw: String?, timeZone: TimeZone = TimeZone.curre
         } catch (_: Exception) {}
     }
 
-    // 3. "10 May 2024, 17:30" or "10 May 2024 17:30:00"
-    val monthNameMatch = Regex("""^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})(?:,\s*|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$""").matchEntire(s)
+    // 3. "10 May 2024, 17:30", "15 Kas 2026, 18:30", or "10 May 2024 5:30 PM"
+    val monthNameMatch = Regex("""^(\d{1,2})\s+([^\d\s,]{3,12})\.?\s+(\d{4})(?:,\s*|\s+)(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?:\s*([AaPp][Mm]|ÖÖ|ÖS|öö|ös))?$""").matchEntire(s)
     if (monthNameMatch != null) {
         try {
             val day = monthNameMatch.groupValues[1].toInt()
-            val monthStr = monthNameMatch.groupValues[2].lowercase().take(3)
+            val rawMonth = monthNameMatch.groupValues[2].lowercase()
+                .replace('ş', 's')
+                .replace('ğ', 'g')
+                .replace('ü', 'u')
+                .replace('ı', 'i')
+                .replace('ö', 'o')
+                .replace('ç', 'c')
+                .take(3)
             val year = monthNameMatch.groupValues[3].toInt()
-            val hour = monthNameMatch.groupValues[4].toInt()
+            var hour = monthNameMatch.groupValues[4].toInt()
             val min = monthNameMatch.groupValues[5].toInt()
             val sec = monthNameMatch.groupValues[6].toIntOrNull() ?: 0
+            val amPm = monthNameMatch.groupValues[7].uppercase()
+            if (amPm == "PM" || amPm == "ÖS") {
+                if (hour < 12) hour += 12
+            } else if (amPm == "AM" || amPm == "ÖÖ") {
+                if (hour == 12) hour = 0
+            }
 
-            val monthNumber = when (monthStr) {
-                "jan" -> 1
-                "feb" -> 2
+            val monthNumber = when (rawMonth) {
+                "jan", "oca" -> 1
+                "feb", "sub" -> 2
                 "mar" -> 3
-                "apr" -> 4
+                "apr", "nis" -> 4
                 "may" -> 5
-                "jun" -> 6
-                "jul" -> 7
-                "aug" -> 8
-                "sep" -> 9
-                "oct" -> 10
-                "nov" -> 11
-                "dec" -> 12
+                "jun", "haz" -> 6
+                "jul", "tem" -> 7
+                "aug", "agu" -> 8
+                "sep", "eyl" -> 9
+                "oct", "eki" -> 10
+                "nov", "kas" -> 11
+                "dec", "ara" -> 12
                 else -> null
             }
             if (monthNumber != null) {

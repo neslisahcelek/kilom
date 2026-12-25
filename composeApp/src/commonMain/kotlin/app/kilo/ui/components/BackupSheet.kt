@@ -50,9 +50,17 @@ import io.github.vinceglb.filekit.readString
 import app.kilo.platform.rememberFileSaver
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import app.kilo.domain.WeightUnit
 import app.kilo.ui.HealthSyncNotice
 import kilo.composeapp.generated.resources.Res
 import kilo.composeapp.generated.resources.backup_close
+import kilo.composeapp.generated.resources.settings_section_data
+import kilo.composeapp.generated.resources.settings_section_display
+import kilo.composeapp.generated.resources.settings_title
+import kilo.composeapp.generated.resources.settings_unit_subtitle
+import kilo.composeapp.generated.resources.settings_unit_title
+import kilo.composeapp.generated.resources.unit_kg
+import kilo.composeapp.generated.resources.unit_lb
 import kilo.composeapp.generated.resources.backup_export_csv
 import kilo.composeapp.generated.resources.backup_export_json
 import kilo.composeapp.generated.resources.backup_import
@@ -85,6 +93,7 @@ import kilo.composeapp.generated.resources.hevy_benefit_doms
 import kilo.composeapp.generated.resources.hevy_benefit_strength
 import kilo.composeapp.generated.resources.hevy_clear_button
 import kilo.composeapp.generated.resources.hevy_how_to_export_hint
+import kilo.composeapp.generated.resources.hevy_health_sync_up_to_date_format
 import kilo.composeapp.generated.resources.hevy_import_button
 import kilo.composeapp.generated.resources.hevy_import_empty_error
 import kilo.composeapp.generated.resources.hevy_import_merged_notice_format
@@ -93,9 +102,11 @@ import kilo.composeapp.generated.resources.hevy_imported_count_format
 import kilo.composeapp.generated.resources.hevy_open_analytics_cta
 import kilo.composeapp.generated.resources.hevy_section_desc
 import kilo.composeapp.generated.resources.hevy_section_title
+import kilo.composeapp.generated.resources.hevy_sync_from_health_button
 import kilo.composeapp.generated.resources.hevy_sync_mode_auto_health
 import kilo.composeapp.generated.resources.hevy_sync_mode_title
 import kilo.composeapp.generated.resources.hevy_sync_mode_why_csv
+import kilo.composeapp.generated.resources.hevy_syncing_from_health
 import kilo.composeapp.generated.resources.hevy_why_title
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import kotlinx.coroutines.launch
@@ -109,6 +120,8 @@ object PickerType {
 fun BackupSheet(
     isOpen: Boolean,
     notice: BackupNotice?,
+    unit: WeightUnit = WeightUnit.KG,
+    onUnitChange: (WeightUnit) -> Unit = {},
     isHealthSyncSupported: Boolean = false,
     healthProvider: app.kilo.platform.HealthProvider = app.kilo.platform.HealthProvider.NONE,
     healthSyncEnabled: Boolean = false,
@@ -130,8 +143,10 @@ fun BackupSheet(
     onSelectUserGender: (app.kilo.data.UserGender) -> Unit = {},
     onOpenCycleSetup: () -> Unit = {},
     workoutCount: Int = 0,
+    isSyncingWorkouts: Boolean = false,
     workoutImportNotice: BackupNotice? = null,
     onImportHevyCsv: (String) -> Unit = {},
+    onSyncWorkoutsFromHealth: () -> Unit = {},
     onClearWorkouts: () -> Unit = {},
     onOpenCorrelation: () -> Unit = {},
     onExportCsv: () -> String,
@@ -230,7 +245,7 @@ fun BackupSheet(
 
                         // Title
                         Text(
-                            text = stringResource(Res.string.backup_title),
+                            text = stringResource(Res.string.settings_title),
                             style = typography.title,
                             color = colors.textPrimary,
                         )
@@ -275,7 +290,81 @@ fun BackupSheet(
                             }
                         }
 
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(20.dp))
+
+                        // Display & Units section
+                        Text(
+                            text = stringResource(Res.string.settings_section_display),
+                            style = typography.subhead.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textSecondary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.glassTint)
+                                .border(0.5.dp, colors.glassBorder, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(
+                                    text = stringResource(Res.string.settings_unit_title),
+                                    style = typography.body.copy(fontWeight = FontWeight.Medium),
+                                    color = colors.textPrimary,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.settings_unit_subtitle),
+                                    style = typography.caption,
+                                    color = colors.textSecondary,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.glassBorder.copy(alpha = 0.25f))
+                                    .padding(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                listOf(
+                                    WeightUnit.KG to Res.string.unit_kg,
+                                    WeightUnit.LB to Res.string.unit_lb,
+                                ).forEach { (targetUnit, labelRes) ->
+                                    val selected = unit == targetUnit
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) colors.accent else androidx.compose.ui.graphics.Color.Transparent)
+                                            .clickable(role = Role.RadioButton) { onUnitChange(targetUnit) }
+                                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = typography.caption.copy(fontWeight = FontWeight.Bold),
+                                            color = if (selected) colors.onAccent else colors.textSecondary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(20.dp))
+
+                        // Backup & Export section header
+                        Text(
+                            text = stringResource(Res.string.settings_section_data),
+                            style = typography.subhead.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textSecondary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        Spacer(Modifier.height(10.dp))
 
                         // Action button: Export CSV
                         BackupActionButton(
@@ -419,12 +508,16 @@ fun BackupSheet(
                             }
                             val wBorder = if (workoutImportNotice.isSuccess) colors.negative else colors.positive
                             val wText = if (workoutImportNotice.isSuccess) {
-                                stringResource(
-                                    Res.string.hevy_import_merged_notice_format,
-                                    workoutImportNotice.addedCount,
-                                    workoutImportNotice.upgradedCount,
-                                    workoutImportNotice.count,
-                                )
+                                if (workoutImportNotice.addedCount > 0 || workoutImportNotice.upgradedCount > 0) {
+                                    stringResource(
+                                        Res.string.hevy_import_merged_notice_format,
+                                        workoutImportNotice.addedCount,
+                                        workoutImportNotice.upgradedCount,
+                                        workoutImportNotice.count,
+                                    )
+                                } else {
+                                    stringResource(Res.string.hevy_health_sync_up_to_date_format, workoutImportNotice.count)
+                                }
                             } else {
                                 stringResource(Res.string.hevy_import_empty_error)
                             }
@@ -458,6 +551,22 @@ fun BackupSheet(
                                 hevyPicker.launch()
                             },
                         )
+
+                        if (isHealthSyncSupported) {
+                            Spacer(Modifier.height(8.dp))
+                            BackupActionButton(
+                                title = if (isSyncingWorkouts) {
+                                    stringResource(Res.string.hevy_syncing_from_health)
+                                } else {
+                                    stringResource(Res.string.hevy_sync_from_health_button)
+                                },
+                                iconLabel = "🔄",
+                                isAccent = false,
+                                onClick = {
+                                    if (!isSyncingWorkouts) onSyncWorkoutsFromHealth()
+                                },
+                            )
+                        }
 
                         if (workoutCount > 0) {
                             Spacer(Modifier.height(10.dp))

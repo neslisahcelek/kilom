@@ -188,6 +188,11 @@ data class GeneralWorkoutAnalytics(
     val maxLegsOrBackSessionVolumeKg: Double,
     val muscleShares: List<MuscleVolumeShare>,
     val topExercisePrs: List<ExercisePrSummary>,
+    val totalDurationMinutes: Int = 0,
+    val avgDurationMinutes: Int = 0,
+    val maxDurationMinutes: Int = 0,
+    val healthSessionCount: Int = 0,
+    val csvSessionCount: Int = 0,
 )
 
 /**
@@ -354,8 +359,18 @@ fun analyzeCycleWorkoutCorrelation(
     val phaseSummaries = CyclePhase.entries.map { phase ->
         val phaseWorkouts = workoutWithPhase.filter { it.second == phase }.map { it.first }
         val count = phaseWorkouts.size
-        val totalVolume = phaseWorkouts.sumOf { it.totalVolumeKg }
-        val avgVolume = if (count > 0) totalVolume / count else 0.0
+        val workoutsWithVolume = phaseWorkouts.filter { it.totalVolumeKg > 0.0 }
+        val totalVolume = if (workoutsWithVolume.isNotEmpty()) {
+            workoutsWithVolume.sumOf { it.totalVolumeKg }
+        } else {
+            // Estimate physiological load from duration (180 kg/min equivalent) when only Health workouts exist
+            phaseWorkouts.sumOf { it.durationMinutes * 180.0 }
+        }
+        val avgVolume = when {
+            workoutsWithVolume.isNotEmpty() -> totalVolume / workoutsWithVolume.size
+            count > 0 -> totalVolume / count
+            else -> 0.0
+        }
         val rpeList = phaseWorkouts.mapNotNull { it.avgRpe }
         val avgRpe = if (rpeList.isNotEmpty()) rpeList.average() else null
 
@@ -439,6 +454,9 @@ fun analyzeCycleWorkoutCorrelation(
             PrDistributionPattern.BALANCED
     }
 
+    fun effectiveWorkoutVolume(w: WorkoutSessionSummary): Double =
+        if (w.totalVolumeKg > 0.0) w.totalVolumeKg else (w.durationMinutes * 180.0)
+
     val anabolicWorkouts = workoutWithPhase.filter {
         it.second == CyclePhase.FOLLICULAR || it.second == CyclePhase.OVULATION
     }.map { it.first }
@@ -447,8 +465,18 @@ fun analyzeCycleWorkoutCorrelation(
     }.map { it.first }
 
     val anabolicVsLutealVolumeDiffPercent = if (anabolicWorkouts.isNotEmpty() && lutealWorkouts.isNotEmpty()) {
-        val anabolicAvg = anabolicWorkouts.sumOf { it.totalVolumeKg } / anabolicWorkouts.size
-        val lutealAvg = lutealWorkouts.sumOf { it.totalVolumeKg } / lutealWorkouts.size
+        val anabolicRich = anabolicWorkouts.filter { it.totalVolumeKg > 0.0 }
+        val lutealRich = lutealWorkouts.filter { it.totalVolumeKg > 0.0 }
+        val anabolicAvg = if (anabolicRich.isNotEmpty()) {
+            anabolicRich.sumOf { it.totalVolumeKg } / anabolicRich.size
+        } else {
+            anabolicWorkouts.sumOf { effectiveWorkoutVolume(it) } / anabolicWorkouts.size
+        }
+        val lutealAvg = if (lutealRich.isNotEmpty()) {
+            lutealRich.sumOf { it.totalVolumeKg } / lutealRich.size
+        } else {
+            lutealWorkouts.sumOf { effectiveWorkoutVolume(it) } / lutealWorkouts.size
+        }
         if (lutealAvg > 0.0) {
             round(((anabolicAvg - lutealAvg) / lutealAvg) * 100.0).toInt()
         } else {
@@ -623,6 +651,17 @@ fun analyzeGeneralWorkouts(
         .sortedByDescending { it.estimated1RmKg }
         .take(6)
 
+    val totalDurationMinutes = workouts.sumOf { it.durationMinutes }
+    val sessionsWithDuration = workouts.count { it.durationMinutes > 0 }
+    val avgDurationMinutes = if (sessionsWithDuration > 0) {
+        round(totalDurationMinutes.toDouble() / sessionsWithDuration).toInt()
+    } else {
+        0
+    }
+    val maxDurationMinutes = workouts.maxOfOrNull { it.durationMinutes } ?: 0
+    val healthSessionCount = workouts.count { it.source == app.kilo.data.WorkoutSource.HEALTH }
+    val csvSessionCount = workouts.count { it.source == app.kilo.data.WorkoutSource.CSV }
+
     return GeneralWorkoutAnalytics(
         sessionCount = sessionCount,
         totalVolumeKg = totalVolumeKg,
@@ -633,6 +672,11 @@ fun analyzeGeneralWorkouts(
         maxLegsOrBackSessionVolumeKg = maxLegsOrBackSessionVolumeKg,
         muscleShares = muscleShares,
         topExercisePrs = topExercisePrs,
+        totalDurationMinutes = totalDurationMinutes,
+        avgDurationMinutes = avgDurationMinutes,
+        maxDurationMinutes = maxDurationMinutes,
+        healthSessionCount = healthSessionCount,
+        csvSessionCount = csvSessionCount,
     )
 }
 

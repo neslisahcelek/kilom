@@ -106,10 +106,14 @@ fun mergeWorkouts(
                         result[matchIndex] = session
                     }
                 }
-                // Both are Health summaries -> keep latest duration/title
+                // Both are Health summaries -> keep latest duration/title/endTime
                 !currentIsRich && !incomingIsRich -> {
-                    if (session.durationMinutes > current.durationMinutes) {
+                    if (session.durationMinutes != current.durationMinutes ||
+                        session.title != current.title ||
+                        session.endTimeEpochMs != current.endTimeEpochMs
+                    ) {
                         result[matchIndex] = session
+                        upgradedCount++
                     }
                 }
                 // currentIsRich && !incomingIsRich -> keep current rich CSV workout intact!

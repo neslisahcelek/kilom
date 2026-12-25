@@ -62,6 +62,7 @@ import app.kilo.data.HevyCsvParser
 import app.kilo.data.HevyWorkoutSession
 import app.kilo.data.MuscleCategory
 import app.kilo.data.NoOpWorkoutRepository
+import app.kilo.data.WorkoutMergeResult
 import app.kilo.data.WorkoutRepository
 import app.kilo.data.WorkoutSource
 import app.kilo.data.mergeWorkouts
@@ -157,10 +158,12 @@ data class UiState(
     val isCycleSheetOpen: Boolean = false,
     val isCycleSetupOpen: Boolean = false,
     val workouts: List<HevyWorkoutSession> = emptyList(),
+    val isSyncingWorkouts: Boolean = false,
     val workoutImportNotice: BackupNotice? = null,
     val domsAssessment: DomsAssessment? = null,
     val isDomsAlertDismissed: Boolean = false,
     val isCorrelationSheetOpen: Boolean = false,
+    val showAllHistory: Boolean = false,
 )
 
 class DashboardViewModel(
@@ -323,7 +326,7 @@ class DashboardViewModel(
         // Automatically sync new workouts from Apple Health / Health Connect on startup when Health Sync is enabled
         viewModelScope.launch {
             if (healthSync.isSupported && prefs.healthSyncEnabled.value) {
-                syncWorkoutsFromHealthInternal(requestAuth = false)
+                syncWorkoutsFromHealthInternal(requestAuth = true)
             }
         }
 
@@ -606,6 +609,18 @@ class DashboardViewModel(
                 workoutImportNotice = null,
             )
         }
+        if (healthSync.isSupported && prefs.healthSyncEnabled.value) {
+            viewModelScope.launch {
+                syncWorkoutsFromHealthInternal(requestAuth = true)
+            }
+        }
+    }
+
+    fun onAppForegrounded() {
+        if (!healthSync.isSupported || !prefs.healthSyncEnabled.value) return
+        viewModelScope.launch {
+            syncWorkoutsFromHealthInternal(requestAuth = true)
+        }
     }
 
     fun dismissBackup() {
@@ -710,7 +725,8 @@ class DashboardViewModel(
             if (importedCount > 0) {
                 weights.replaceEntries(merged)
             }
-            val syncedWorkouts = syncWorkoutsFromHealthInternal(requestAuth = false)
+            val workoutMerge = syncWorkoutsFromHealthInternal(requestAuth = false)
+            val syncedWorkouts = workoutMerge.totalAffectedCount
             if (importedCount > 0 || syncedWorkouts > 0) {
                 feedback.success()
             }
@@ -718,36 +734,71 @@ class DashboardViewModel(
                 it.copy(
                     isImportingHealth = false,
                     healthSyncNotice = HealthSyncNotice(
-                        count = importedCount,
-                        isSuccess = importedCount > 0 || samples.isEmpty() || syncedWorkouts > 0,
+                        count = importedCount + workoutMerge.addedCount,
+                        isSuccess = true,
                     ),
+                    workoutImportNotice = if (workoutMerge.merged.isNotEmpty()) {
+                        BackupNotice(
+                            count = workoutMerge.merged.size,
+                            isSuccess = true,
+                            addedCount = workoutMerge.addedCount,
+                            upgradedCount = workoutMerge.upgradedCount,
+                        )
+                    } else {
+                        it.workoutImportNotice
+                    },
                 )
             }
         }
     }
 
     fun syncWorkoutsFromHealth() {
-        if (!healthSync.isSupported) return
+        if (!healthSync.isSupported || _state.value.isSyncingWorkouts) return
         viewModelScope.launch {
-            val added = syncWorkoutsFromHealthInternal(requestAuth = true)
-            if (added > 0) {
-                feedback.success()
+            _state.update { it.copy(isSyncingWorkouts = true, workoutImportNotice = null, healthSyncNotice = null) }
+            val auth = healthSync.requestAuthorization()
+            if (!auth) {
+                _state.update {
+                    it.copy(
+                        isSyncingWorkouts = false,
+                        healthSyncNotice = HealthSyncNotice(count = 0, isSuccess = false),
+                    )
+                }
+                return@launch
             }
+            if (!prefs.healthSyncEnabled.value) {
+                prefs.setHealthSyncEnabled(true)
+            }
+            val mergeResult = syncWorkoutsFromHealthInternal(requestAuth = false)
+            _state.update {
+                it.copy(
+                    isSyncingWorkouts = false,
+                    workoutImportNotice = BackupNotice(
+                        count = mergeResult.merged.size,
+                        isSuccess = true,
+                        addedCount = mergeResult.addedCount,
+                        upgradedCount = mergeResult.upgradedCount,
+                    ),
+                    isDomsAlertDismissed = if (mergeResult.totalAffectedCount > 0) false else it.isDomsAlertDismissed,
+                )
+            }
+            feedback.success()
         }
     }
 
-    private suspend fun syncWorkoutsFromHealthInternal(requestAuth: Boolean): Int {
-        if (!healthSync.isSupported) return 0
+    private suspend fun syncWorkoutsFromHealthInternal(requestAuth: Boolean): WorkoutMergeResult {
+        val existingWorkouts = workoutRepository.workouts.value
+        if (!healthSync.isSupported) return WorkoutMergeResult(merged = existingWorkouts, addedCount = 0, upgradedCount = 0)
         if (requestAuth) {
             val auth = healthSync.requestAuthorization()
-            if (!auth) return 0
+            if (!auth) return WorkoutMergeResult(merged = existingWorkouts, addedCount = 0, upgradedCount = 0)
         }
         val samples = try {
             healthSync.readWorkouts()
         } catch (_: Exception) {
             emptyList()
         }
-        if (samples.isEmpty()) return 0
+        if (samples.isEmpty()) return WorkoutMergeResult(merged = existingWorkouts, addedCount = 0, upgradedCount = 0)
 
         val tz = timeZone()
         val incomingSessions = samples.map { sample ->
@@ -765,12 +816,12 @@ class DashboardViewModel(
             )
         }
 
-        val mergeResult = mergeWorkouts(existing = workoutRepository.workouts.value, incoming = incomingSessions)
+        val mergeResult = mergeWorkouts(existing = existingWorkouts, incoming = incomingSessions)
         if (mergeResult.totalAffectedCount > 0) {
             _workouts.value = mergeResult.merged
             workoutRepository.saveWorkouts(mergeResult.merged)
         }
-        return mergeResult.addedCount
+        return mergeResult
     }
 
     private fun handleExternalSharedContent(content: String) {
@@ -897,6 +948,11 @@ class DashboardViewModel(
 
     fun openCycleSheet() {
         _state.update { it.copy(isCycleSheetOpen = true) }
+        if (healthSync.isSupported && prefs.healthSyncEnabled.value) {
+            viewModelScope.launch {
+                syncWorkoutsFromHealthInternal(requestAuth = true)
+            }
+        }
     }
 
     fun dismissCycleSheet() {
@@ -979,6 +1035,11 @@ class DashboardViewModel(
 
     fun openCorrelationSheet() {
         _state.update { it.copy(isCorrelationSheetOpen = true) }
+        if (healthSync.isSupported && prefs.healthSyncEnabled.value) {
+            viewModelScope.launch {
+                syncWorkoutsFromHealthInternal(requestAuth = true)
+            }
+        }
     }
 
     fun openCorrelationFromBackup() {
@@ -988,6 +1049,11 @@ class DashboardViewModel(
                 isCorrelationSheetOpen = true,
             )
         }
+        if (healthSync.isSupported && prefs.healthSyncEnabled.value) {
+            viewModelScope.launch {
+                syncWorkoutsFromHealthInternal(requestAuth = true)
+            }
+        }
     }
 
     fun dismissCorrelationSheet() {
@@ -996,6 +1062,10 @@ class DashboardViewModel(
 
     fun dismissDomsAlert() {
         _state.update { it.copy(isDomsAlertDismissed = true) }
+    }
+
+    fun toggleShowAllHistory() {
+        _state.update { it.copy(showAllHistory = !it.showAllHistory) }
     }
 
     fun importHevyCsv(csvText: String): Int {

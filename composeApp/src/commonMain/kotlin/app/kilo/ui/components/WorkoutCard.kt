@@ -45,7 +45,10 @@ import kilo.composeapp.generated.resources.correlation_tier_beginner
 import kilo.composeapp.generated.resources.correlation_tier_elite
 import kilo.composeapp.generated.resources.correlation_tier_intermediate
 import kilo.composeapp.generated.resources.hevy_import_button
+import kilo.composeapp.generated.resources.hevy_sync_from_health_button
 import kilo.composeapp.generated.resources.hevy_sync_health_Pending_badge
+import kilo.composeapp.generated.resources.hevy_syncing_from_health
+import kilo.composeapp.generated.resources.workout_card_active_health_sessions_format
 import kilo.composeapp.generated.resources.workout_card_active_sessions_format
 import kilo.composeapp.generated.resources.workout_card_empty_subtitle
 import kilo.composeapp.generated.resources.workout_card_open_cta
@@ -65,6 +68,9 @@ fun WorkoutCard(
     hazeState: HazeState?,
     onImportHevyCsv: (String) -> Unit,
     onOpenScreen: () -> Unit,
+    isHealthSyncSupported: Boolean = false,
+    isSyncingWorkouts: Boolean = false,
+    onSyncFromHealth: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = KiloTheme.colors
@@ -148,25 +154,52 @@ fun WorkoutCard(
                 }
 
                 if (workouts.isNotEmpty()) {
-                    // Quick CSV update icon button
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(colors.glassTint)
-                            .border(0.5.dp, colors.glassBorder, CircleShape)
-                            .clickable(
-                                role = Role.Button,
-                                onClick = { csvPicker.launch() },
-                            ),
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = "↑",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.accent,
-                        )
+                        if (isHealthSyncSupported) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.glassTint)
+                                    .border(0.5.dp, colors.glassBorder, CircleShape)
+                                    .clickable(
+                                        enabled = !isSyncingWorkouts,
+                                        role = Role.Button,
+                                        onClick = onSyncFromHealth,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = if (isSyncingWorkouts) "…" else "🔄",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.accent,
+                                )
+                            }
+                        }
+                        // Quick CSV update icon button
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(colors.glassTint)
+                                .border(0.5.dp, colors.glassBorder, CircleShape)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = { csvPicker.launch() },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "↑",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accent,
+                            )
+                        }
                     }
                 }
             }
@@ -204,6 +237,37 @@ fun WorkoutCard(
                     )
                 }
 
+                if (isHealthSyncSupported) {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.glassTint)
+                            .border(0.5.dp, colors.glassBorder, RoundedCornerShape(14.dp))
+                            .clickable(
+                                enabled = !isSyncingWorkouts,
+                                role = Role.Button,
+                                onClick = onSyncFromHealth,
+                            )
+                            .padding(vertical = 11.dp, horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (isSyncingWorkouts) {
+                                stringResource(Res.string.hevy_syncing_from_health)
+                            } else {
+                                "🔄 " + stringResource(Res.string.hevy_sync_from_health_button)
+                            },
+                            style = typography.caption.copy(fontSize = 12.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(12.dp))
 
                 // Secondary: Open Scales & Methodology Preview
@@ -222,14 +286,23 @@ fun WorkoutCard(
             } else {
                 Spacer(Modifier.height(10.dp))
 
-                // Session & Average Volume Summary
-                val avgStr = formatCardVolume(generalAnalytics.avgSessionVolumeKg)
-                Text(
-                    text = stringResource(
+                // Session & Average Volume / Duration Summary
+                val sessionSummaryText = if (generalAnalytics.avgSessionVolumeKg > 0.0) {
+                    val avgStr = formatCardVolume(generalAnalytics.avgSessionVolumeKg)
+                    stringResource(
                         Res.string.workout_card_active_sessions_format,
                         generalAnalytics.sessionCount,
                         avgStr,
-                    ),
+                    )
+                } else {
+                    stringResource(
+                        Res.string.workout_card_active_health_sessions_format,
+                        generalAnalytics.sessionCount,
+                        generalAnalytics.avgDurationMinutes,
+                    )
+                }
+                Text(
+                    text = sessionSummaryText,
                     style = typography.caption.copy(fontSize = 12.5.sp),
                     color = colors.textSecondary,
                     fontWeight = FontWeight.Medium,

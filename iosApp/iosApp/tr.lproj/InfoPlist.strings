@@ -1,2 +1,4 @@
-"NSCameraUsageDescription" = "Kilo, tartı fotoğrafından kilonu okumak için kamerayı kullanır.";
-"NSPhotoLibraryUsageDescription" = "Kilo, kütüphanenden seçtiğin tartı fotoğrafından kilonu okur.";
+"NSCameraUsageDescription" = "Kilom, tartı fotoğrafından kilonu okumak için kamerayı kullanır.";
+"NSPhotoLibraryUsageDescription" = "Kilom, galerinden seçtiğin tartı fotoğrafından kilonu okur.";
+"NSHealthShareUsageDescription" = "Kilom, cihaz içi analizler ve antrenman sonrası ödem (DOMS) takibi için geçmiş kilo kayıtlarını ve antrenman seanslarını Apple Sağlık'tan okur. Veriler cihazından dışarı çıkmaz.";
+"NSHealthUpdateUsageDescription" = "Kilom, tartı kayıtlarını Apple Sağlık'a kaydeder. Veriler cihazından dışarı çıkmaz.";

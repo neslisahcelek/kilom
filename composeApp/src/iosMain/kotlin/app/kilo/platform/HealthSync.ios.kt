@@ -259,23 +259,45 @@ class IosHealthSync : HealthSync {
                         val activityType = workout.workoutActivityType
 
                         val isHevySource = bundleId.contains("hevy") || sourceName.lowercase().contains("hevy")
-                        val isStrengthActivity = activityType == HKWorkoutActivityTypeTraditionalStrengthTraining ||
-                            activityType == HKWorkoutActivityTypeFunctionalStrengthTraining ||
-                            activityType == HKWorkoutActivityTypeCrossTraining ||
-                            activityType == HKWorkoutActivityTypeCoreTraining ||
-                            activityType == HKWorkoutActivityTypeHighIntensityIntervalTraining
-
-                        if (!isHevySource && !isStrengthActivity) return@mapNotNull null
+                        val activityLabel = when (activityType) {
+                            HKWorkoutActivityTypeTraditionalStrengthTraining -> "Strength Training"
+                            HKWorkoutActivityTypeFunctionalStrengthTraining -> "Functional Strength"
+                            HKWorkoutActivityTypeCrossTraining -> "Cross Training"
+                            HKWorkoutActivityTypeCoreTraining -> "Core Training"
+                            HKWorkoutActivityTypeHighIntensityIntervalTraining -> "HIIT"
+                            else -> null
+                        }
 
                         val startMs = (workout.startDate.timeIntervalSince1970 * 1000.0).toLong()
                         val endMs = (workout.endDate.timeIntervalSince1970 * 1000.0).toLong()
-                        val durationMin = (workout.duration / 60.0).roundToInt().coerceAtLeast(1)
+                        val rawDurationSeconds = if (workout.duration > 0.0) {
+                            workout.duration
+                        } else {
+                            ((endMs - startMs).coerceAtLeast(0L) / 1000.0)
+                        }
+                        val durationMin = (rawDurationSeconds / 60.0).roundToInt().coerceAtLeast(1)
 
+                        val brandName = (workout.metadata?.get("HKWorkoutBrandName") as? String)
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
                         val cleanSource = sourceName.trim().ifBlank { "Apple Health" }
+                        val isGenericHealthSource = cleanSource.equals("Apple Health", ignoreCase = true) ||
+                            cleanSource.equals("Health", ignoreCase = true) ||
+                            cleanSource.equals("Sağlık", ignoreCase = true)
+
                         val title = when {
-                            isHevySource -> "Hevy · Apple Health"
-                            cleanSource.equals("Apple Health", ignoreCase = true) -> "Apple Health"
-                            else -> "$cleanSource · Apple Health"
+                            brandName != null && !brandName.equals(cleanSource, ignoreCase = true) ->
+                                "$brandName · $cleanSource"
+                            isHevySource ->
+                                "Hevy · Apple Health"
+                            activityLabel != null && isGenericHealthSource ->
+                                "$activityLabel · Apple Health"
+                            activityLabel != null ->
+                                "$activityLabel · $cleanSource"
+                            isGenericHealthSource ->
+                                "Apple Health"
+                            else ->
+                                "$cleanSource · Apple Health"
                         }
 
                         HealthWorkoutSample(

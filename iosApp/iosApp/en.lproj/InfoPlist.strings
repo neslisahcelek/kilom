@@ -1,2 +1,4 @@
-"NSCameraUsageDescription" = "Kilo uses the camera to read your weight from a photo of the scale.";
-"NSPhotoLibraryUsageDescription" = "Kilo reads your weight from a scale photo you choose from your library.";
+"NSCameraUsageDescription" = "Kilom uses the camera to read your weight from a photo of the scale.";
+"NSPhotoLibraryUsageDescription" = "Kilom reads your weight from a scale photo you choose from your library.";
+"NSHealthShareUsageDescription" = "Kilom reads your past weight entries and workout sessions from Apple Health for on-device analytics and DOMS fluid tracking. Data stays on your device.";
+"NSHealthUpdateUsageDescription" = "Kilom saves your weight entries to Apple Health. Data stays on your device.";

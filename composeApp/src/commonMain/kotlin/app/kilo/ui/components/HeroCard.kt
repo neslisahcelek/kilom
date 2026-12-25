@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +52,12 @@ fun HeroCard(
     unit: WeightUnit,
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
+    onUnitToggle: (() -> Unit)? = null,
+    goalMiniLabel: String? = null,
+    goalProgress: Float? = null,
+    onGoalClick: (() -> Unit)? = null,
+    contextChipText: String? = null,
+    onContextChipClick: (() -> Unit)? = null,
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
@@ -150,8 +159,18 @@ fun HeroCard(
                     Text(
                         text = unit.label,
                         style = typography.title,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        color = if (onUnitToggle != null) colors.accent else colors.textSecondary,
+                        modifier = Modifier
+                            .padding(bottom = 12.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .then(
+                                if (onUnitToggle != null) {
+                                    Modifier.clickable(role = Role.Button, onClick = onUnitToggle)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
 
@@ -189,6 +208,72 @@ fun HeroCard(
                             text = stringResource(Res.string.delta_vs_previous),
                             style = typography.caption,
                             color = colors.textSecondary,
+                        )
+                    }
+                }
+
+                // Optional subtle goal progress line
+                if (goalMiniLabel != null && goalProgress != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth(0.75f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .then(
+                                if (onGoalClick != null) {
+                                    Modifier.clickable(role = Role.Button, onClick = onGoalClick)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(colors.textSecondary.copy(alpha = 0.14f)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(goalProgress.coerceIn(0f, 1f))
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(colors.accent),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = goalMiniLabel,
+                            style = typography.caption.copy(fontWeight = FontWeight.Medium),
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+
+                // Optional calm single-line contextual chip (DOMS or cycle retention)
+                if (contextChipText != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.accent.copy(alpha = 0.10f))
+                            .then(
+                                if (onContextChipClick != null) {
+                                    Modifier.clickable(role = Role.Button, onClick = onContextChipClick)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = contextChipText,
+                            style = typography.caption.copy(fontWeight = FontWeight.Medium),
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
