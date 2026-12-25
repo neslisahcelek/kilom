@@ -638,6 +638,8 @@
     <string name="settings_backup_row_subtitle">Export or import CSV / JSON</string>
     <string name="settings_unit_short_subtitle">Switch quickly from the main card too</string>
     <string name="settings_push_weights_to_health">Send weight history to Health</string>
+    <string name="settings_replay_tour_title">Replay app tour</string>
+    <string name="settings_replay_tour_subtitle">Show the quick highlight balloons again</string>
 
     <!-- Onboarding Balloon Highlights -->
     <string name="coach_skip">Skip</string>

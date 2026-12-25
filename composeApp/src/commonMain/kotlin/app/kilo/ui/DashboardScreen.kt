@@ -570,6 +570,7 @@ fun DashboardScreen(
             onExportCsv = viewModel::exportCsv,
             onExportJson = viewModel::exportJson,
             onImport = { viewModel.importData(it) },
+            onReplayCoachMarks = viewModel::replayCoachMarks,
             onDismiss = viewModel::dismissBackup,
             hazeState = hazeState,
         )

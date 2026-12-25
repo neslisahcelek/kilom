@@ -1075,6 +1075,16 @@ class DashboardViewModel(
         _state.update { it.copy(showCoachMarks = false) }
     }
 
+    fun replayCoachMarks() {
+        prefs.setCoachMarksSeen(false)
+        _state.update {
+            it.copy(
+                isBackupSheetOpen = false,
+                showCoachMarks = true,
+            )
+        }
+    }
+
     fun importHevyCsv(csvText: String): Int {
         val parsed = HevyCsvParser.parse(csvText, timeZone())
         if (parsed.isEmpty()) {

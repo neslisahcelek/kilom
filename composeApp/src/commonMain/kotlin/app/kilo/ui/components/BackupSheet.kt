@@ -102,6 +102,8 @@ import kilo.composeapp.generated.resources.settings_group_general
 import kilo.composeapp.generated.resources.settings_group_modules
 import kilo.composeapp.generated.resources.settings_how_it_works
 import kilo.composeapp.generated.resources.settings_push_weights_to_health
+import kilo.composeapp.generated.resources.settings_replay_tour_subtitle
+import kilo.composeapp.generated.resources.settings_replay_tour_title
 import kilo.composeapp.generated.resources.settings_section_data
 import kilo.composeapp.generated.resources.settings_status_connected
 import kilo.composeapp.generated.resources.settings_status_off
@@ -165,6 +167,7 @@ fun BackupSheet(
     onExportCsv: () -> String,
     onExportJson: () -> String,
     onImport: (String) -> Unit,
+    onReplayCoachMarks: () -> Unit = {},
     onDismiss: () -> Unit,
     hazeState: HazeState? = null,
     modifier: Modifier = Modifier,
@@ -418,6 +421,15 @@ fun BackupSheet(
                                                 onCheckedChange = onToggleReminder,
                                             )
                                         }
+
+                                        SettingsDivider()
+
+                                        SettingsNavRow(
+                                            icon = "✨",
+                                            title = stringResource(Res.string.settings_replay_tour_title),
+                                            subtitle = stringResource(Res.string.settings_replay_tour_subtitle),
+                                            onClick = onReplayCoachMarks,
+                                        )
                                     }
 
                                     // Group 2: Optional Modules (Cycle + Workouts)

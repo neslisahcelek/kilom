@@ -638,6 +638,8 @@
     <string name="settings_backup_row_subtitle">CSV / JSON dışa veya içe aktar</string>
     <string name="settings_unit_short_subtitle">Ana karttaki birimden de değişir</string>
     <string name="settings_push_weights_to_health">Kilo geçmişini Sağlık\'a aktar</string>
+    <string name="settings_replay_tour_title">Tanıtım turunu tekrar göster</string>
+    <string name="settings_replay_tour_subtitle">Balon ipuçlarını baştan izle</string>
 
     <!-- Onboarding Balloon Highlights -->
     <string name="coach_skip">Atla</string>
