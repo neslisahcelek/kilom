@@ -140,15 +140,16 @@ fun ActionBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Camera
+            // Camera (Primary CTA pill)
             ActionButton(
                 icon = { tint -> CameraIcon(tint = tint) },
                 label = stringResource(Res.string.action_camera),
+                isPrimary = true,
                 onClick = {
                     haptics.light()
                     onCameraClick()
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1.18f),
             )
 
             // Gallery
@@ -182,6 +183,7 @@ private fun ActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isPrimary: Boolean = false,
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
@@ -198,20 +200,29 @@ private fun ActionButton(
     )
 
     val pillColor by animateColorAsState(
-        targetValue = if (isPressed) {
-            if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.58f)
-        } else {
-            Color.Transparent
+        targetValue = when {
+            isPrimary && isPressed -> colors.accent.copy(alpha = 0.85f)
+            isPrimary -> colors.accent
+            isPressed -> if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.58f)
+            else -> Color.Transparent
         },
         label = "action_btn_pill",
     )
 
     val contentTint by animateColorAsState(
-        targetValue = if (isPressed) colors.accent else colors.textPrimary,
+        targetValue = when {
+            isPrimary -> colors.onAccent
+            isPressed -> colors.accent
+            else -> colors.textPrimary
+        },
         label = "action_btn_tint",
     )
 
-    val iconTint = if (isPressed) colors.accent else colors.accent.copy(alpha = if (colors.isDark) 0.95f else 0.90f)
+    val iconTint = when {
+        isPrimary -> colors.onAccent
+        isPressed -> colors.accent
+        else -> colors.accent.copy(alpha = if (colors.isDark) 0.95f else 0.90f)
+    }
 
     Column(
         modifier = modifier
@@ -243,7 +254,7 @@ private fun ActionButton(
         Text(
             text = label,
             style = typography.caption.copy(
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = (-0.1).sp,
             ),
