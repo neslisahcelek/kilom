@@ -288,7 +288,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(bottom = 116.dp),
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Hero card with quick unit toggle, subtle goal bar & single-line context chip
@@ -425,13 +425,23 @@ fun DashboardScreen(
             }
         }
 
-        // Floating Action Bar (Camera · Gallery · Manual) within thumb reach
+        // Floating Action Bar (Camera · Gallery · Manual) — compact pill with subtle bottom fade
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            colors.backgroundBottom.copy(alpha = 0.85f),
+                            colors.backgroundBottom,
+                        ),
+                    ),
+                )
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp)
+                .padding(top = 18.dp, bottom = 8.dp),
         ) {
             ActionBar(
                 onCameraClick = {

@@ -61,12 +61,13 @@ fun ActionBar(
     GlassCard(
         hazeState = hazeState,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .height(54.dp)
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -77,11 +78,11 @@ fun ActionBar(
                 onClick = onCameraClick,
             )
 
-            // Divider dot
+            // Divider line
             Box(
                 modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
+                    .width(0.5.dp)
+                    .height(20.dp)
                     .background(colors.glassBorder),
             )
 
@@ -92,11 +93,11 @@ fun ActionBar(
                 onClick = onGalleryClick,
             )
 
-            // Divider dot
+            // Divider line
             Box(
                 modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
+                    .width(0.5.dp)
+                    .height(20.dp)
                     .background(colors.glassBorder),
             )
 
@@ -120,35 +121,34 @@ private fun ActionButton(
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
 
-    Column(
+    Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .height(42.dp)
+            .clip(RoundedCornerShape(21.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(colors.accent.copy(alpha = 0.12f)),
+            modifier = Modifier.size(20.dp),
             contentAlignment = Alignment.Center,
         ) {
             icon()
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.width(6.dp))
 
         Text(
             text = label,
-            style = typography.caption,
+            style = typography.subhead.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
             color = colors.textPrimary,
+            maxLines = 1,
         )
     }
 }

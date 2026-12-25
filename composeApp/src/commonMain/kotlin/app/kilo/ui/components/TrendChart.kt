@@ -94,14 +94,26 @@ fun TrendChart(
     unit: WeightUnit,
     hazeState: HazeState? = null,
     modifier: Modifier = Modifier,
-    initialRange: TrendRange = TrendRange.LAST_7,
+    initialRange: TrendRange = TrendRange.DAYS_30,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     now: Instant? = null,
 ) {
-    var selectedRange by remember { mutableStateOf(initialRange) }
-
     val effectiveNow = remember(entries, now) {
         now ?: entries.maxOfOrNull { it.at } ?: Instant.fromEpochMilliseconds(0L)
+    }
+
+    var userSelectedRange by remember { mutableStateOf<TrendRange?>(null) }
+
+    val selectedRange = userSelectedRange ?: remember(entries, effectiveNow, timeZone, initialRange) {
+        if (entries.size < 2) {
+            initialRange
+        } else {
+            val candidates = listOf(TrendRange.LAST_7, TrendRange.DAYS_30, TrendRange.DAYS_90, TrendRange.ALL)
+            candidates.firstOrNull { range ->
+                val data = buildTrendChartData(entries, range, effectiveNow, timeZone)
+                data != null && data.points.size >= 2
+            } ?: TrendRange.ALL
+        }
     }
 
     val chartData = remember(entries, selectedRange, effectiveNow, timeZone) {
@@ -112,7 +124,7 @@ fun TrendChart(
         data = chartData,
         unit = unit,
         selectedRange = selectedRange,
-        onRangeSelected = { selectedRange = it },
+        onRangeSelected = { userSelectedRange = it },
         hazeState = hazeState,
         modifier = modifier,
         timeZone = timeZone,
