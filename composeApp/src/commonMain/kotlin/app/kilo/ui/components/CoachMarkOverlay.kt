@@ -1,12 +1,9 @@
 package app.kilo.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,30 +14,49 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kilo.ui.theme.KiloTheme
@@ -50,37 +66,158 @@ import kilo.composeapp.generated.resources.coach_next
 import kilo.composeapp.generated.resources.coach_skip
 import kilo.composeapp.generated.resources.coach_step_camera_body
 import kilo.composeapp.generated.resources.coach_step_camera_title
-import kilo.composeapp.generated.resources.coach_step_settings_body
-import kilo.composeapp.generated.resources.coach_step_settings_title
 import kilo.composeapp.generated.resources.coach_step_insights_body
 import kilo.composeapp.generated.resources.coach_step_insights_title
+import kilo.composeapp.generated.resources.coach_step_settings_body
+import kilo.composeapp.generated.resources.coach_step_settings_title
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
- * Lightweight, one-time onboarding balloon highlight overlay.
- * Guides new users to the 3 core controls (Camera shutter, kg/lb switch, Settings)
- * without cluttering the dashboard.
+ * Lightweight, one-time onboarding spotlight & balloon overlay.
+ * Guides new users to the 3 core controls (Camera shutter, Insights strip, Settings)
+ * using live measured target bounds so cutouts and pointers stay pixel-accurate
+ * across screen sizes, insets, and scroll positions.
  */
 @Composable
 fun CoachMarkOverlay(
     visible: Boolean,
+    cameraTargetBounds: Rect?,
+    insightsTargetBounds: Rect?,
+    settingsTargetBounds: Rect?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onStepChanged: ((Int) -> Unit)? = null,
 ) {
     val colors = KiloTheme.colors
+    val density = LocalDensity.current
     var step by remember { mutableIntStateOf(0) }
     val totalSteps = 3
 
+    var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
+    var overlaySize by remember { mutableStateOf(IntSize.Zero) }
+    var balloonSize by remember { mutableStateOf(IntSize.Zero) }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            step = 0
+            onStepChanged?.invoke(0)
+        }
+    }
+
+    LaunchedEffect(step, visible) {
+        if (visible) {
+            onStepChanged?.invoke(step)
+        }
+    }
+
+    val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
+    val navBarBottomPx = with(density) { WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().toPx() }
+
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = fadeIn(tween(220)),
+        exit = fadeOut(tween(180)),
         modifier = modifier,
     ) {
+        val rawTarget = when (step) {
+            0 -> cameraTargetBounds
+            1 -> insightsTargetBounds
+            else -> settingsTargetBounds
+        }
+
+        val targetRect = rawTarget?.translate(-overlayOrigin.x, -overlayOrigin.y)
+        val isCircularTarget = step == 0 || step == 2
+        val preferAbove = step == 0 || step == 1
+
+        val padX = with(density) { (if (isCircularTarget) 6.dp else 8.dp).toPx() }
+        val padY = with(density) { (if (isCircularTarget) 6.dp else 8.dp).toPx() }
+        val cornerRadiusPx = with(density) { (if (isCircularTarget) 999.dp else 20.dp).toPx() }
+        val ringStrokePx = with(density) { 2.dp.toPx() }
+        val scrimColor = colors.scrim.copy(alpha = if (colors.isDark) 0.62f else 0.48f)
+        val ringColor = if (colors.isDark) colors.accent.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.95f)
+
+        val cutoutRect = targetRect?.let { r ->
+            if (isCircularTarget) {
+                val radius = max(r.width, r.height) / 2f + max(padX, padY)
+                Rect(
+                    left = r.center.x - radius,
+                    top = r.center.y - radius,
+                    right = r.center.x + radius,
+                    bottom = r.center.y + radius,
+                )
+            } else {
+                Rect(
+                    left = max(0f, r.left - padX),
+                    top = max(0f, r.top - padY),
+                    right = min(overlaySize.width.toFloat().coerceAtLeast(r.right + padX), r.right + padX),
+                    bottom = r.bottom + padY,
+                )
+            }
+        }
+
+        val stepTitle = when (step) {
+            0 -> stringResource(Res.string.coach_step_camera_title)
+            1 -> stringResource(Res.string.coach_step_insights_title)
+            else -> stringResource(Res.string.coach_step_settings_title)
+        }
+        val stepBody = when (step) {
+            0 -> stringResource(Res.string.coach_step_camera_body)
+            1 -> stringResource(Res.string.coach_step_insights_body)
+            else -> stringResource(Res.string.coach_step_settings_body)
+        }
+
+        val horizontalMarginPx = with(density) { 20.dp.toPx() }
+        val gapPx = with(density) { 10.dp.toPx() }
+        val pointerWidthPx = with(density) { 18.dp.toPx() }
+        val pointerInsetMinPx = with(density) { 24.dp.toPx() }
+        val screenPadY = with(density) { 12.dp.toPx() }
+
+        val maxBalloonWidth = (overlaySize.width - horizontalMarginPx * 2f).coerceAtLeast(0f)
+        val balloonWidthPx = if (balloonSize.width > 0) balloonSize.width.toFloat() else maxBalloonWidth
+        val balloonHeightPx = balloonSize.height.toFloat()
+
+        // Decide whether the balloon sits above or below the highlighted cutout
+        val placeAbove = if (cutoutRect == null || overlaySize.height <= 0) {
+            preferAbove
+        } else {
+            val spaceAbove = cutoutRect.top - (statusBarTopPx + screenPadY + gapPx)
+            val spaceBelow = (overlaySize.height - navBarBottomPx - screenPadY - gapPx) - cutoutRect.bottom
+            if (preferAbove) {
+                spaceAbove >= balloonHeightPx || spaceAbove >= spaceBelow
+            } else {
+                spaceBelow < balloonHeightPx && spaceAbove > spaceBelow
+            }
+        }
+
+        val balloonLeftPx = horizontalMarginPx
+        val balloonTopPx = if (cutoutRect == null || overlaySize.height <= 0) {
+            ((overlaySize.height - balloonHeightPx) / 2f).coerceAtLeast(statusBarTopPx + screenPadY)
+        } else if (placeAbove) {
+            (cutoutRect.top - gapPx - balloonHeightPx)
+                .coerceAtLeast(statusBarTopPx + screenPadY)
+        } else {
+            (cutoutRect.bottom + gapPx)
+                .coerceAtMost((overlaySize.height - navBarBottomPx - screenPadY - balloonHeightPx).coerceAtLeast(statusBarTopPx + screenPadY))
+        }
+
+        // Exact pointer horizontal offset inside the balloon coordinate space
+        val pointerOffsetXPx = if (cutoutRect != null && balloonWidthPx > pointerInsetMinPx * 2f) {
+            (cutoutRect.center.x - balloonLeftPx - pointerWidthPx / 2f)
+                .coerceIn(pointerInsetMinPx, balloonWidthPx - pointerInsetMinPx - pointerWidthPx)
+        } else {
+            ((balloonWidthPx - pointerWidthPx) / 2f).coerceAtLeast(0f)
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.scrim.copy(alpha = 0.36f))
+                .onGloballyPositioned { coords ->
+                    overlayOrigin = coords.positionInRoot()
+                    overlaySize = coords.size
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -89,83 +226,74 @@ fun CoachMarkOverlay(
                     },
                 ),
         ) {
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.94f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.94f)) },
-                label = "coach_step_anim",
-                modifier = Modifier.fillMaxSize(),
-            ) { currentStep ->
-                when (currentStep) {
-                    0 -> {
-                        // Balloon pointing down to centered Camera button
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 24.dp)
-                                .padding(bottom = 94.dp),
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            CoachBalloon(
-                                title = stringResource(Res.string.coach_step_camera_title),
-                                body = stringResource(Res.string.coach_step_camera_body),
-                                step = currentStep,
-                                totalSteps = totalSteps,
-                                pointerAtTop = false,
-                                pointerAlignment = Alignment.CenterHorizontally,
-                                onSkip = onDismiss,
-                                onNext = { step++ },
-                            )
-                        }
+            // Dimmed scrim with real spotlight cutout + subtle highlight ring
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    },
+            ) {
+                drawRect(color = scrimColor)
+
+                if (cutoutRect != null) {
+                    val topLeft = Offset(cutoutRect.left, cutoutRect.top)
+                    val rectSize = Size(cutoutRect.width, cutoutRect.height)
+                    val radius = if (isCircularTarget) {
+                        min(cutoutRect.width, cutoutRect.height) / 2f
+                    } else {
+                        cornerRadiusPx
                     }
 
-                    1 -> {
-                        // Balloon highlighting the Insights strip
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .statusBarsPadding()
-                                .padding(horizontal = 24.dp)
-                                .padding(top = 420.dp),
-                            contentAlignment = Alignment.TopCenter,
-                        ) {
-                            CoachBalloon(
-                                title = stringResource(Res.string.coach_step_insights_title),
-                                body = stringResource(Res.string.coach_step_insights_body),
-                                step = currentStep,
-                                totalSteps = totalSteps,
-                                pointerAtTop = false,
-                                pointerAlignment = Alignment.CenterHorizontally,
-                                onSkip = onDismiss,
-                                onNext = { step++ },
-                            )
-                        }
-                    }
+                    // Punch out spotlight window
+                    drawRoundRect(
+                        color = Color.Transparent,
+                        topLeft = topLeft,
+                        size = rectSize,
+                        cornerRadius = CornerRadius(radius, radius),
+                        blendMode = BlendMode.Clear,
+                    )
 
-                    else -> {
-                        // Balloon pointing up to top-right Settings gear button
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .statusBarsPadding()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 66.dp),
-                            contentAlignment = Alignment.TopEnd,
-                        ) {
-                            CoachBalloon(
-                                title = stringResource(Res.string.coach_step_settings_title),
-                                body = stringResource(Res.string.coach_step_settings_body),
-                                step = currentStep,
-                                totalSteps = totalSteps,
-                                pointerAtTop = true,
-                                pointerAlignment = Alignment.End,
-                                pointerEndPadding = 16.dp,
-                                onSkip = onDismiss,
-                                onNext = onDismiss,
-                            )
-                        }
-                    }
+                    // Crisp halo ring around the target
+                    drawRoundRect(
+                        color = ringColor,
+                        topLeft = topLeft,
+                        size = rectSize,
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = ringStrokePx),
+                    )
                 }
+            }
+
+            // Positioned tooltip balloon anchored cleanly above/below the spotlight
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .offset {
+                        IntOffset(
+                            x = 0,
+                            y = balloonTopPx.roundToInt(),
+                        )
+                    }
+                    .onSizeChanged { balloonSize = it }
+                    .graphicsLayer {
+                        alpha = if (balloonSize.height > 0 && overlaySize.height > 0) 1f else 0f
+                    },
+            ) {
+                CoachBalloon(
+                    title = stepTitle,
+                    body = stepBody,
+                    step = step,
+                    totalSteps = totalSteps,
+                    showPointer = cutoutRect != null,
+                    pointerAtTop = !placeAbove,
+                    pointerOffsetX = with(density) { pointerOffsetXPx.toDp() },
+                    onSkip = onDismiss,
+                    onNext = {
+                        if (step < totalSteps - 1) step++ else onDismiss()
+                    },
+                )
             }
         }
     }
@@ -177,23 +305,27 @@ private fun CoachBalloon(
     body: String,
     step: Int,
     totalSteps: Int,
+    showPointer: Boolean,
     pointerAtTop: Boolean,
-    pointerAlignment: Alignment.Horizontal,
+    pointerOffsetX: androidx.compose.ui.unit.Dp,
     onSkip: () -> Unit,
     onNext: () -> Unit,
-    pointerEndPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val colors = KiloTheme.colors
     val typography = KiloTheme.type
-    val bubbleBg = colors.sheet
+    // Solid opaque surface so high-contrast numbers/text underneath never bleed through
+    val bubbleBg = colors.sheet.copy(alpha = 1f)
     val isLast = step == totalSteps - 1
 
     Column(
-        modifier = Modifier.fillMaxWidth(0.92f),
-        horizontalAlignment = pointerAlignment,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        if (pointerAtTop) {
-            Box(modifier = Modifier.padding(end = pointerEndPadding)) {
+        if (showPointer && pointerAtTop) {
+            Box(
+                modifier = Modifier
+                    .padding(start = pointerOffsetX)
+                    .offset(y = 1.dp),
+            ) {
                 BalloonPointer(color = bubbleBg, pointsUp = true)
             }
         }
@@ -201,10 +333,15 @@ private fun CoachBalloon(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(elevation = 16.dp, shape = RoundedCornerShape(22.dp))
+                .shadow(
+                    elevation = 18.dp,
+                    shape = RoundedCornerShape(22.dp),
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.16f),
+                )
                 .clip(RoundedCornerShape(22.dp))
                 .background(bubbleBg)
-                .border(1.dp, colors.accent.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
+                .border(1.dp, colors.accent.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -232,7 +369,10 @@ private fun CoachBalloon(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 // Step indicator dots
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     repeat(totalSteps) { idx ->
                         Box(
                             modifier = Modifier
@@ -279,8 +419,12 @@ private fun CoachBalloon(
             }
         }
 
-        if (!pointerAtTop) {
-            Box(modifier = Modifier.padding(end = pointerEndPadding)) {
+        if (showPointer && !pointerAtTop) {
+            Box(
+                modifier = Modifier
+                    .padding(start = pointerOffsetX)
+                    .offset(y = (-1).dp),
+            ) {
                 BalloonPointer(color = bubbleBg, pointsUp = false)
             }
         }

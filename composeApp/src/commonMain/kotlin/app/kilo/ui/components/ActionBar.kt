@@ -35,11 +35,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,7 @@ fun ActionBar(
     modifier: Modifier = Modifier,
     selectedUnit: WeightUnit = WeightUnit.KG,
     onUnitChange: ((WeightUnit) -> Unit)? = null,
+    onCameraBoundsChanged: ((Rect) -> Unit)? = null,
 ) {
     val colors = KiloTheme.colors
     val haptics = rememberHaptics()
@@ -183,7 +187,10 @@ fun ActionBar(
                 onCameraClick()
             },
             modifier = Modifier
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .onGloballyPositioned { coords ->
+                    onCameraBoundsChanged?.invoke(coords.boundsInRoot())
+                },
         )
     }
 }

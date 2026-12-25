@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,10 +43,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import app.kilo.platform.rememberPhotoPicker
 import app.kilo.platform.rememberShareSheet
 import app.kilo.ui.components.ActionBar
@@ -111,6 +117,11 @@ fun DashboardScreen(
     val typography = KiloTheme.type
 
     var isCameraOpen by remember { mutableStateOf(false) }
+    var cameraTargetBounds by remember { mutableStateOf<Rect?>(null) }
+    var insightsTargetBounds by remember { mutableStateOf<Rect?>(null) }
+    var settingsTargetBounds by remember { mutableStateOf<Rect?>(null) }
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     val photoPicker = rememberPhotoPicker(onImage = viewModel::onImage)
     val shareSheet = rememberShareSheet()
 
@@ -243,6 +254,9 @@ fun DashboardScreen(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
+                            .onGloballyPositioned { coords ->
+                                settingsTargetBounds = coords.boundsInRoot()
+                            }
                             .clip(CircleShape)
                             .background(colors.glassTint)
                             .border(1.dp, colors.glassBorder, CircleShape)
@@ -298,6 +312,7 @@ fun DashboardScreen(
             val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 20.dp),
@@ -360,6 +375,9 @@ fun DashboardScreen(
                         onCycleClick = viewModel::openCycleSheet,
                         onWorkoutClick = viewModel::openCorrelationSheet,
                         onCustomizeClick = viewModel::openBackup,
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            insightsTargetBounds = coords.boundsInRoot()
+                        },
                     )
                 }
 
@@ -459,6 +477,7 @@ fun DashboardScreen(
                 onGalleryClick = { photoPicker.pickFromGallery() },
                 onManualClick = { viewModel.openManual() },
                 hazeState = barHazeState,
+                onCameraBoundsChanged = { cameraTargetBounds = it },
             )
         }
 
@@ -668,6 +687,20 @@ fun DashboardScreen(
             !state.isCycleSetupOpen
         CoachMarkOverlay(
             visible = state.showCoachMarks && noOverlayOpen,
+            cameraTargetBounds = cameraTargetBounds,
+            insightsTargetBounds = insightsTargetBounds,
+            settingsTargetBounds = settingsTargetBounds,
+            onStepChanged = { step ->
+                if (step == 1) {
+                    val insightsIndex = if (state.history.size >= 2) 2 else 1
+                    val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.key == "insights_strip" }
+                    if (!isVisible) {
+                        coroutineScope.launch {
+                            listState.animateScrollToItem(insightsIndex)
+                        }
+                    }
+                }
+            },
             onDismiss = viewModel::dismissCoachMarks,
         )
     }
