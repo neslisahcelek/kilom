@@ -620,6 +620,24 @@
     <string name="insights_doms_chip">Antrenman kaynaklı geçici ödem olabilir</string>
     <string name="insights_cycle_retention_chip">Döngüye bağlı su tutulumu dönemi</string>
     <string name="insights_goal_mini_label">Hedef %1$s %2$s</string>
+
+    <!-- Simplified Settings & Sync Sub-pages -->
+    <string name="settings_back">Ayarlar</string>
+    <string name="settings_group_general">Genel</string>
+    <string name="settings_group_modules">Modüller</string>
+    <string name="settings_group_data">Veri ve Bağlantı</string>
+    <string name="settings_status_on">Açık</string>
+    <string name="settings_status_off">Kapalı</string>
+    <string name="settings_status_connected">Bağlı</string>
+    <string name="settings_workout_count_badge">%1$d kayıt</string>
+    <string name="settings_sync_now">Şimdi Eşitle</string>
+    <string name="settings_sync_now_loading">Eşitleniyor…</string>
+    <string name="settings_sync_summary_ios">Kilo kayıtlarını ve antrenman sürelerini Apple Sağlık ile eşitler.</string>
+    <string name="settings_sync_summary_android">Kilo kayıtlarını ve antrenman sürelerini Health Connect ile eşitler.</string>
+    <string name="settings_how_it_works">Nasıl çalışır?</string>
+    <string name="settings_backup_row_subtitle">CSV / JSON dışa veya içe aktar</string>
+    <string name="settings_unit_short_subtitle">Ana karttaki birimden de değişir</string>
+    <string name="settings_push_weights_to_health">Kilo geçmişini Sağlık\'a aktar</string>
 </resources>
 
 

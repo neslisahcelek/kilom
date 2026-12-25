@@ -620,6 +620,24 @@
     <string name="insights_doms_chip">Temporary water retention possible (DOMS)</string>
     <string name="insights_cycle_retention_chip">Cycle water retention window</string>
     <string name="insights_goal_mini_label">Goal %1$s %2$s</string>
+
+    <!-- Simplified Settings & Sync Sub-pages -->
+    <string name="settings_back">Settings</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_modules">Modules</string>
+    <string name="settings_group_data">Data &amp; Sync</string>
+    <string name="settings_status_on">On</string>
+    <string name="settings_status_off">Off</string>
+    <string name="settings_status_connected">Connected</string>
+    <string name="settings_workout_count_badge">%1$d sessions</string>
+    <string name="settings_sync_now">Sync Now</string>
+    <string name="settings_sync_now_loading">Syncing…</string>
+    <string name="settings_sync_summary_ios">Syncs weight entries and workout durations with Apple Health.</string>
+    <string name="settings_sync_summary_android">Syncs weight entries and workout durations with Health Connect.</string>
+    <string name="settings_how_it_works">How does it work?</string>
+    <string name="settings_backup_row_subtitle">Export or import CSV / JSON</string>
+    <string name="settings_unit_short_subtitle">Switch quickly from the main card too</string>
+    <string name="settings_push_weights_to_health">Send weight history to Health</string>
 </resources>
 
 
